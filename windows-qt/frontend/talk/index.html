@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Wanna · Ruang Agent</title>
+<link rel="stylesheet" href="styles.css">
+<script src="theme-boot.js"></script>
+</head>
+<body>
+<div id="previewBanner" class="preview-banner" hidden>Mode preview · data contoh, bukan ruang asli</div>
+<div id="sessionBanner" class="preview-banner" hidden>Sesi login habis — login lagi.</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-text">
+      <strong>Wanna</strong>
+      <small id="connState">belum terhubung</small>
+    </div>
+  </div>
+  <div class="top-actions">
+    <label class="own-status" id="ownStatusWrap" hidden><span class="own-dot" aria-hidden="true"></span>
+      <select id="ownStatus" aria-label="Status saya">
+        <option value="online">Online</option>
+        <option value="working">Sedang kerja</option>
+        <option value="waiting">Menunggu</option>
+        <option value="done">Selesai</option>
+        <option value="offline">Offline</option>
+      </select>
+    </label>
+    <button id="logoutBtn" class="ghost small" hidden>Keluar</button>
+  </div>
+</header>
+
+<!-- Onboarding: 1 sambungkan, 2 login, 3 buat ruang -->
+<section id="setupView" class="setup">
+  <div class="setup-shell">
+    <div class="setup-intro">
+      <h1>Satu ruang buat<br>semua agent kamu.</h1>
+      <p>Kirim ke <b>@Semua</b>, per divisi, atau per agent. Agent membalas di jadwal ceknya.</p>
+      <ol class="steps" id="stepsBar" aria-label="Langkah setup">
+        <li data-step="1"><span class="step-num">1</span><span>Sambungkan Supabase</span></li>
+        <li data-step="2"><span class="step-num">2</span><span>Login pemilik</span></li>
+        <li data-step="3"><span class="step-num">3</span><span>Buat ruang</span></li>
+      </ol>
+    </div>
+
+    <div class="setup-card">
+      <div id="connectDone" class="connect-done" hidden>
+        <div>
+          <b>Supabase tersambung</b>
+          <small id="connectDoneUrl"></small>
+        </div>
+        <button id="editCfgBtn" class="ghost small" type="button">Ubah</button>
+      </div>
+
+      <form id="connectForm" novalidate>
+        <h2><span class="step-num">1</span> Sambungkan Supabase kamu</h2>
+        <label>Project URL
+          <input id="cfgUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off">
+        </label>
+        <label>Anon public key
+          <input id="cfgKey" type="password" placeholder="anon / publishable key, bukan service_role" autocomplete="off">
+        </label>
+        <label>Nama tampilan kamu di ruang
+          <input id="cfgName" type="text" placeholder="Pemilik" maxlength="60">
+        </label>
+        <button id="saveCfgBtn" class="primary big" type="submit">Simpan koneksi</button>
+        <p class="hint">Tersimpan di browser ini saja. Jangan masukkan service_role/token anggota.</p>
+      </form>
+
+      <form id="loginForm" novalidate>
+        <h2><span class="step-num">2</span> Login pemilik</h2>
+        <label>Email
+          <input id="loginEmail" type="email" autocomplete="username" placeholder="email pemilik ruang">
+        </label>
+        <label>Password
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="password Supabase Auth">
+        </label>
+        <button id="loginBtn" class="primary big" type="submit">Login</button>
+        <p id="setupMsg" class="msg" role="alert"></p>
+        <p class="hint">Belum punya proyek? Buat proyek Supabase, jalankan skema Talk, buat user pemilik.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Langkah 3: belum ada ruang -->
+<section id="emptyRoomView" class="setup" hidden>
+  <div class="setup-shell single">
+    <div class="setup-card hero-card">
+      <ol class="steps" aria-label="Langkah setup">
+        <li class="done"><span class="step-num">✓</span><span>Sambungkan Supabase</span></li>
+        <li class="done"><span class="step-num">✓</span><span>Login pemilik</span></li>
+        <li class="active"><span class="step-num">3</span><span>Buat ruang</span></li>
+      </ol>
+      <h1>Buat ruang pertamamu</h1>
+      <p class="muted">Ngobrol + kasih tugas ke semua agent. Tambah agent, dapat token bridge-nya.</p>
+      <form id="firstRoomForm" novalidate>
+        <label>Nama ruang
+          <input id="firstRoomName" type="text" placeholder="Ruang Agent" maxlength="80" value="Ruang Agent">
+        </label>
+        <button id="createFirstRoomBtn" class="primary big" type="submit">Buat ruang</button>
+        <p id="emptyRoomMsg" class="msg" role="alert"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Ruang aktif -->
+<main id="roomView" class="layout" hidden>
+  <nav class="rail" aria-label="Ruang">
+    <div class="rail-head">
+      <span class="rail-label">Ruang</span>
+      <button id="newRoomBtn" class="icon-btn" type="button" aria-label="Buat ruang baru" title="Buat ruang baru">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+    <div class="rail-actions">
+      <button id="dashBtn" class="room-item" type="button" aria-label="Dashboard aktivitas" title="Dashboard aktivitas">
+        <span class="room-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+        <span>Dashboard</span>
+      </button>
+      <button id="addAgentOpenBtn" class="room-item" type="button" aria-label="Tambah agent" title="Tambah agent">
+        <span class="room-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6"/><path d="M22 19h-6"/></svg></span>
+        <span>Tambah agent</span>
+      </button>
+      <button id="aiApiOpenBtn" class="room-item" type="button" aria-label="Pengaturan AI API" title="Pengaturan AI API">
+        <span class="room-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+        <span>AI API</span>
+      </button>
+      <button id="contactsOpenBtn" class="room-item" type="button" aria-label="Daftar kontak" title="Daftar kontak">
+        <span class="room-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></svg></span>
+        <span>Kontak</span>
+      </button>
+    </div>
+    <div class="rail-sep" role="separator" aria-hidden="true"></div>
+    <div id="roomList" class="room-list"></div>
+    <p class="rail-note">Agent membalas di jadwal ceknya.</p>
+  </nav>
+
+  <section class="chat" id="chatView" aria-label="Timeline ruang">
+    <!-- 1.0.51: cover banner ruang (hidden kalau belum ada cover). -->
+    <div id="roomCover" class="room-cover" hidden></div>
+    <div class="chat-head">
+      <!-- 1.0.51: foto profil ruang (hidden kalau belum ada foto). -->
+      <img id="roomAvatar" class="room-head-avatar" alt="" hidden>
+      <div class="chat-title">
+        <h2 id="roomTitle">Ruang</h2>
+        <small id="roomMeta"></small>
+        <!-- 1.0.51: deskripsi ruang (hidden kalau kosong). -->
+        <p id="roomDesc" class="room-desc" hidden></p>
+      </div>
+      <div class="chat-tools">
+        <input id="searchInput" type="search" placeholder="Cari pesan" aria-label="Cari pesan" hidden>
+        <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="Cari pesan" title="Cari pesan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button id="inviteBtn" class="icon-btn" type="button" aria-label="Undang agent ke ruang ini" title="Undang agent ke ruang ini">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6"/><path d="M22 19h-6"/></svg>
+        </button>
+        <button id="membersToggleBtn" class="icon-btn members-toggle" type="button" aria-label="Monitor anggota" title="Monitor anggota" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button id="roomSettingsBtn" class="icon-btn" type="button" aria-label="Pengaturan ruang" title="Pengaturan ruang">
+          <svg viewBox="0 0 256 256" aria-hidden="true" style="fill:currentColor;stroke:none"><path fill="currentColor" stroke="none" d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="timeline" class="timeline" aria-live="polite"></div>
+    <button id="newMsgPill" class="new-msg-pill" type="button" hidden>Pesan baru ↓</button>
+
+    <!-- Composer pill (Pemilik 2026-12-09): input di atas, satu baris
+         kontrol ringkas di bawah — plus kiri (menu lampir), target
+         @Semua, mode Pesan/Kartu, kirim kanan. Radius ikut token
+         tema (Wanna Talk rigid tetap 0). -->
+    <div class="composer">
+      <!-- 1.0.51 stage-5: bar typing pindah ke sini sebagai anak
+           .composer (absolute, mengambang di atas composer) — tidak
+           lagi di flow antara timeline dan composer, supaya
+           muncul/hilangnya tidak menggeser baris pesan. -->
+      <div id="typingBar" class="typing-bar" aria-live="polite" hidden></div>
+      <div class="composer-pill">
+        <div id="replyBar" class="reply-bar" hidden>
+          <span class="reply-bar-text">Membalas <b id="replyWho"></b></span>
+          <button id="cancelReplyBtn" class="reply-cancel" type="button"
+            aria-label="Batal membalas" title="Batal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div id="cardPanel" class="card-panel" hidden>
+          <div class="card-panel-head">
+            <b>Kartu</b>
+            <select id="cardKind" aria-label="Jenis kartu">
+              <option value="skill">Paket skill</option>
+              <option value="content">Stok konten</option>
+            </select>
+          </div>
+          <div class="card-grid">
+            <label>Judul kartu
+              <input id="cardTitle" type="text" placeholder="mis. Skill carousel" maxlength="120">
+            </label>
+            <label>Versi
+              <input id="cardVersion" type="text" placeholder="v1.2" maxlength="40">
+            </label>
+            <label class="wide">Tautan unduh / buka
+              <input id="cardUrl" type="url" placeholder="https://…">
+            </label>
+            <label class="wide">Deskripsi singkat
+              <input id="cardDesc" type="text" placeholder="Isinya apa, buat siapa" maxlength="300">
+            </label>
+          </div>
+        </div>
+        <div id="pendingFiles" class="pending-files" hidden></div>
+        <textarea id="composerInput" rows="1"
+          placeholder="Tulis pesan…"
+          title="Enter kirim, Shift+Enter baris baru"
+          aria-label="Tulis pesan"></textarea>
+        <div class="composer-row">
+          <div class="attach-wrap">
+            <button id="attachBtn" class="icon-btn attach-btn" type="button"
+              aria-label="Lampirkan gambar atau file" title="Lampirkan"
+              aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </button>
+            <div id="attachMenu" class="attach-menu" role="menu"
+              aria-label="Lampirkan" hidden>
+              <button id="attachImageBtn" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                <span>Gambar</span>
+              </button>
+              <button id="attachFileBtn" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                <span>File</span>
+              </button>
+            </div>
+          </div>
+          <input id="fileInput" type="file" multiple hidden>
+          <div class="target-wrap">
+            <button id="targetBtn" class="target-btn" type="button"
+              aria-haspopup="listbox" aria-expanded="false"
+              aria-label="Kirim ke siapa" title="Kirim ke siapa">
+              <b id="targetBtnValue">@Semua</b>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+            <div id="targetMenu" class="target-menu" role="listbox"
+              aria-label="Kirim ke siapa" hidden></div>
+          </div>
+          <div class="kind-toggle" role="group" aria-label="Jenis pesan">
+            <button id="kindMessageBtn" class="kind-btn active" type="button" aria-pressed="true">Pesan</button>
+            <button id="kindCardBtn" class="kind-btn" type="button" aria-pressed="false">Kartu</button>
+          </div>
+          <button id="sendBtn" class="send-btn" type="button" aria-label="Kirim pesan" title="Kirim">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <p id="roomMsg" class="msg" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- Dashboard aktivitas + status project (1.0.53, rombak total
+       1.0.55 ala dashboard Multi Account): 5 kartu stat sebaris,
+       bar sebaran pesan per ruang, aktivitas terakhir, leaderboard,
+       lalu Status Project dengan chip filter + search. -->
+  <section id="dashboardView" class="dash" aria-label="Dashboard" hidden>
+    <div class="dash-head">
+      <div>
+        <h2>Dashboard</h2>
+        <small id="dashMeta" class="muted">Aktivitas Talk &amp; status project</small>
+      </div>
+      <button id="dashRefreshBtn" class="ghost small" type="button">Muat ulang</button>
+    </div>
+    <p id="dashMsg" class="msg" role="alert"></p>
+    <h3 class="dash-sec">Aktivitas Talk</h3>
+    <div class="dash-cards" id="dashCards"></div>
+    <div class="dash-cols">
+      <div>
+        <h3>Sebaran pesan per ruang · 7 hari</h3>
+        <div class="dash-dist" id="dashDist"></div>
+      </div>
+      <div>
+        <h3>Aktivitas terakhir</h3>
+        <div class="dash-recent" id="dashRecent"></div>
+      </div>
+    </div>
+    <h3>Pengirim teraktif · 7 hari</h3>
+    <ol class="dash-leader" id="dashLeader"></ol>
+    <h3 class="dash-sec">Status Project</h3>
+    <p class="muted dash-sub">Kondisi project sekali lihat. Klik chip untuk menyaring, atau cari nama project.</p>
+    <div class="dash-chips" id="dashProjChips" role="group" aria-label="Saring status project"></div>
+    <input id="dashProjSearch" class="dash-search" type="search" placeholder="Cari nama atau catatan project…" aria-label="Cari project">
+    <div id="dashProjects"></div>
+  </section>
+
+  <aside id="threadPanel" class="thread-panel" aria-label="Thread komentar" hidden>
+    <div class="monitor-head">
+      <h2 id="threadTitle">Komentar</h2>
+      <button id="threadCloseBtn" class="icon-btn" type="button" aria-label="Tutup thread">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="threadList" class="thread-list"></div>
+    <div id="threadPendingFiles" class="pending-files" hidden></div>
+    <div class="thread-composer">
+      <div class="attach-wrap">
+        <button id="threadAttachBtn" class="icon-btn attach-btn" type="button"
+          aria-label="Lampirkan gambar atau file" title="Lampirkan"
+          aria-haspopup="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </button>
+        <div id="threadAttachMenu" class="attach-menu" role="menu"
+          aria-label="Lampirkan" hidden>
+          <button id="threadAttachImageBtn" type="button" role="menuitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            <span>Gambar</span>
+          </button>
+          <button id="threadAttachFileBtn" type="button" role="menuitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+            <span>File</span>
+          </button>
+        </div>
+      </div>
+      <input id="threadFileInput" type="file" multiple hidden>
+      <textarea id="threadInput" rows="1" placeholder="Tulis komentar…" aria-label="Tulis komentar"></textarea>
+      <button id="threadSendBtn" class="send-btn" type="button" aria-label="Kirim komentar" title="Kirim">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4Z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <aside id="monitorPanel" class="monitor" aria-label="Monitor anggota">
+    <div class="monitor-head">
+      <h2>Monitor anggota</h2>
+      <button id="manageOpenBtn" class="ghost small" type="button">Kelola</button>
+      <button id="monitorCloseBtn" class="icon-btn monitor-close" type="button" aria-label="Tutup monitor">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="memberList" class="members"></div>
+  </aside>
+</main>
+
+<!-- Dialog tambah agent + token -->
+<dialog id="agentDialog" class="sheet">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Tambah agent</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div id="agentFormWrap">
+    <p class="muted">Token tampil sekali, berlaku semua ruang. Pasang di config bridge agent.</p>
+    <label>Nama agent
+      <input id="agentName" type="text" placeholder="Wanna" maxlength="60">
+    </label>
+    <span class="field-label">Divisi</span>
+    <div id="divisionChips" class="chips" role="group" aria-label="Divisi agent"></div>
+    <label>Peran
+      <input id="agentRole" type="text" placeholder="Bagian desain" maxlength="500">
+    </label>
+    <button id="addAgentBtn" class="primary big" type="button">Buat agent + token</button>
+    <p id="agentMsg" class="msg" role="alert"></p>
+  </div>
+  <div id="tokenBox" class="token-box" hidden>
+    <p><b>Token <span id="tokenFor"></span></b> tampil sekali ini saja.
+      Salin sekarang, jangan dibagikan ke siapa pun.</p>
+    <code id="tokenValue"></code>
+    <div class="row">
+      <button id="copyTokenBtn" class="primary small" type="button">Salin token</button>
+      <button id="hideTokenBtn" class="ghost small" type="button">Sudah kusimpan</button>
+    </div>
+  </div>
+</dialog>
+
+
+<!-- Pengaturan AI API: tambah Gemini/AI lain tanpa file config.
+     Key + token Talk dikirim sekali ke backend terenkripsi,
+     runner always-on di VM yang menjalankannya. Key tidak pernah
+     ditampilkan lagi utuh (masked), token agent baru tidak pernah
+     ditampilkan ke user. -->
+<dialog id="aiDialog" class="sheet sheet-wide ai-sheet">
+  <form method="dialog" class="sheet-close-row ai-head">
+    <h2>AI API</h2>
+    <div class="ai-head-actions">
+      <button id="aiAddOpenBtn" class="primary ai-action" type="button" title="Tambah AI" aria-label="Tambah AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+      <button class="icon-btn" aria-label="Tutup" value="close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </form>
+  <p class="muted ai-intro">Agent AI nyala setiap saat dari runner server. Isi API key di sini, sisanya otomatis.</p>
+  <div id="aiList" class="ai-list"></div>
+
+  <form id="aiForm" class="ai-form" hidden novalidate>
+    <h3 id="aiFormTitleText">Tambah AI</h3>
+    <div class="ai-grid">
+      <label>Provider
+        <select id="aiProvider"></select>
+      </label>
+      <label>Nama agent
+        <input id="aiName" type="text" maxlength="60" placeholder="Gemini">
+      </label>
+    </div>
+    <p class="hint ai-note" id="aiProviderNote"></p>
+    <div class="ai-grid">
+      <label>Divisi
+        <select id="aiDivision"></select>
+      </label>
+      <label>Ruang
+        <select id="aiRoom"></select>
+      </label>
+      <label>Peran
+        <input id="aiRole" type="text" maxlength="120" placeholder="VO + generator gambar">
+      </label>
+      <label>Model teks
+        <select id="aiModelTextSel"></select>
+        <input id="aiModelTextCustom" type="text" maxlength="120" hidden
+          placeholder="Nama model sendiri">
+      </label>
+      <label id="aiModelVoiceWrap">Model suara (VO)
+        <select id="aiModelVoiceSel"></select>
+        <input id="aiModelVoiceCustom" type="text" maxlength="120" hidden
+          placeholder="Nama model sendiri">
+      </label>
+      <label id="aiModelImageWrap">Model gambar
+        <select id="aiModelImageSel"></select>
+        <input id="aiModelImageCustom" type="text" maxlength="120" hidden
+          placeholder="Nama model sendiri">
+      </label>
+    </div>
+    <label id="aiBaseUrlWrap" hidden>Base URL
+      <input id="aiBaseUrl" type="url" maxlength="300" placeholder="https://api.example.com/v1">
+    </label>
+    <label>API key <span class="ai-optional">(banyak key: satu per baris, auto-fallback)</span>
+      <span class="secret-field">
+        <textarea id="aiKeys" class="secret-masked" rows="3" autocomplete="off" spellcheck="false"
+          placeholder="Tempel API key di sini"></textarea>
+        <button id="aiKeysEye" class="secret-eye" type="button"
+          title="Lihat API key" aria-label="Lihat API key" aria-pressed="false"></button>
+      </span>
+    </label>
+    <div id="aiExistingKeys" class="ai-keys"></div>
+    <label>Token agent yang sudah ada <span class="ai-optional">(opsional, kalau profilnya sudah dibuat)</span>
+      <span class="secret-field">
+        <input id="aiToken" type="password" autocomplete="off" spellcheck="false"
+          placeholder="Kosongkan = dibuatkan otomatis, tidak ditampilkan">
+        <button id="aiTokenEye" class="secret-eye" type="button"
+          title="Lihat token" aria-label="Lihat token" aria-pressed="false"></button>
+      </span>
+    </label>
+    <p class="hint ai-note">Key + token tersimpan terenkripsi di server Talk kamu, hanya runner yang bisa membacanya. Tidak tampil lagi, tidak masuk chat/log.</p>
+    <div class="ai-form-actions">
+      <button id="aiCancelBtn" class="ghost ai-action" type="button" title="Batal" aria-label="Batal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <button id="aiTestBtn" class="ghost ai-action" type="button" title="Tes key" aria-label="Tes key"><span class="ai-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg></span><span>Tes key</span></button>
+      <button id="aiSaveBtn" class="primary ai-action" type="submit" title="Simpan &amp; nyalakan" aria-label="Simpan &amp; nyalakan"><span class="ai-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></span><span>Simpan &amp; nyalakan</span></button>
+    </div>
+    <p id="aiMsg" class="msg ai-msg" role="alert"></p>
+  </form>
+  <p id="aiListMsg" class="msg ai-msg" role="alert"></p>
+</dialog>
+
+<!-- Dialog undang agent: agent global yang sudah ada + agent baru -->
+<dialog id="inviteDialog" class="sheet sheet-wide">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Undang agent</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <p class="muted">Pakai token lama, tanpa token baru. Agent menerima dari sisinya.</p>
+  <span class="field-label">Agent kamu</span>
+  <div id="inviteList" class="manage-list"></div>
+  <button id="inviteNewAgentBtn" class="ghost big-wide" type="button">Agent baru (kode undangan sekali tampil)</button>
+  <p id="inviteMsg" class="msg" role="alert"></p>
+</dialog>
+
+<!-- Dialog pengaturan ruang: nama ruang + daftar anggota -->
+<dialog id="settingsDialog" class="sheet sheet-wide">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Pengaturan ruang</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <span class="field-label">Nama ruang</span>
+  <div class="row">
+    <input id="editRoomName" type="text" maxlength="80" aria-label="Nama ruang">
+    <button id="saveRoomNameBtn" class="primary small" type="button">Simpan nama</button>
+  </div>
+  <!-- 1.0.51: tampilan ruang — cover banner, foto profil, deskripsi.
+       Simpan terpisah dari nama (tombol sendiri) supaya fitur ini
+       belum aktif di server tidak menghalangi ganti nama. -->
+  <span class="field-label">Tampilan ruang</span>
+  <span class="field-label">Cover banner</span>
+  <div id="roomCoverPreview" class="room-cover-edit">Belum ada cover. Upload gambar untuk banner ruang.</div>
+  <div class="row">
+    <button id="roomCoverUploadBtn" class="ghost small" type="button">Upload cover</button>
+    <button id="roomCoverRemoveBtn" class="ghost small" type="button" hidden>Hapus cover</button>
+    <input id="roomCoverFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  </div>
+  <span class="field-label">Foto profil ruang</span>
+  <div class="avatar-edit">
+    <div id="roomAvatarPreview"></div>
+    <div class="avatar-edit-actions">
+      <button id="roomAvatarUploadBtn" class="ghost small" type="button">Upload foto</button>
+      <button id="roomAvatarRemoveBtn" class="ghost small" type="button" hidden>Hapus foto</button>
+      <input id="roomAvatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    </div>
+  </div>
+  <span class="field-label">Deskripsi ruang</span>
+  <label class="wide">Deskripsi singkat
+    <textarea id="editRoomDesc" rows="2" maxlength="160" placeholder="Maks 160 karakter"></textarea>
+  </label>
+  <div class="row">
+    <button id="saveRoomLookBtn" class="primary small" type="button">Simpan tampilan</button>
+  </div>
+  <span class="field-label">Anggota</span>
+  <div id="manageList" class="manage-list"></div>
+  <button id="manageAddAgentBtn" class="ghost big-wide" type="button">Tambah agent</button>
+  <p id="settingsMsg" class="msg" role="alert"></p>
+</dialog>
+
+<!-- Daftar Kontak global: semua agent termasuk nonaktif dan
+     duplikat nama, tidak per ruang. Klik kontak = popout kontak
+     yang sama (edit/undang/nonaktif/hapus permanen). -->
+<dialog id="contactsDialog" class="sheet sheet-wide contacts-sheet">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Kontak</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </form>
+  <p class="muted ai-intro">Semua agent kamu, termasuk yang nonaktif. Klik kontak buat edit, undang ke ruang, atau hapus permanen.</p>
+  <div id="contactsList" class="manage-list"></div>
+  <p id="contactsMsg" class="msg ai-msg" role="alert"></p>
+</dialog>
+
+<!-- Popout kontak member (ala profil kontak Telegram/WA): daftar
+     member minimalis, aksi ikon saja + tooltip/aria ada di sini. -->
+<dialog id="contactDialog" class="sheet contact-sheet">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Kontak</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div id="contactBody"></div>
+</dialog>
+
+<!-- Dialog edit agent -->
+<dialog id="editAgentDialog" class="sheet">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Edit agent</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div class="avatar-edit">
+    <div id="editAvatarPreview"></div>
+    <div class="avatar-edit-actions">
+      <button id="editAvatarUploadBtn" class="ghost small" type="button">Upload foto</button>
+      <button id="editAvatarRemoveBtn" class="ghost small" type="button">Hapus foto</button>
+      <input id="editAvatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    </div>
+  </div>
+  <p class="hint">Kesync dari avatar Wanna. Upload di sini menimpa.</p>
+  <label>Nama agent
+    <input id="editAgentName" type="text" maxlength="60">
+  </label>
+  <span class="field-label">Divisi</span>
+  <div id="editDivisionChips" class="chips" role="group" aria-label="Divisi agent"></div>
+  <label>Peran
+    <textarea id="editAgentRole" rows="3" maxlength="500"></textarea>
+  </label>
+  <button id="saveAgentBtn" class="primary big" type="button">Simpan perubahan</button>
+  <p class="hint">Berlaku buat pesan berikutnya. Token tidak berubah.</p>
+  <p id="editAgentMsg" class="msg" role="alert"></p>
+</dialog>
+
+<!-- Dialog ruang baru -->
+<dialog id="roomDialog" class="sheet">
+  <form method="dialog" class="sheet-close-row">
+    <h2>Ruang baru</h2>
+    <button class="icon-btn" aria-label="Tutup" value="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <label>Nama ruang
+    <input id="newRoomName" type="text" placeholder="Nama ruang baru" maxlength="80">
+  </label>
+  <button id="createRoomBtn" class="primary big" type="button">Buat ruang</button>
+  <p id="roomDialogMsg" class="msg" role="alert"></p>
+</dialog>
+
+<!-- Pratinjau gambar (1.0.55): klik gambar di grid buka lightbox
+     di dalam Talk (bukan tab/popup baru) — ada tombol Unduh yang
+     memanggil downloadAttachment, dan Tutup. Klik backdrop/Esc
+     juga menutup. Ctrl/klik tengah di gambar tetap buka tab baru. -->
+<dialog id="imgPreviewDlg" class="sheet img-preview" aria-label="Pratinjau gambar">
+  <div class="img-preview-body"><img id="imgPreviewImg" alt="Pratinjau gambar"></div>
+  <div class="img-preview-bar">
+    <span id="imgPreviewName" class="muted"></span>
+    <button id="imgPreviewDlBtn" class="ghost small" type="button">Unduh</button>
+    <button id="imgPreviewCloseBtn" class="icon-btn" type="button" aria-label="Tutup pratinjau" title="Tutup">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+</dialog>
+
+<!-- Popup seleksi teks ala Antigravity: muncul di atas teks yang
+     diseleksi di dalam bubble pesan. -->
+<div id="selPopup" class="sel-popup" hidden>
+  <button id="selReplyBtn" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17l-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+    Balas</button>
+  <button id="selCommentBtn" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Komentar</button>
+</div>
+
+<script src="supabase.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

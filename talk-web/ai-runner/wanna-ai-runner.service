@@ -1,0 +1,11 @@
+[Unit]
+Description=Runner AI API Wanna (always-on)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/workspace/wanna-talk/repo/talk-web/ai-runner/runner.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id" class="shell-window">
+<head>
+<meta charset="utf-8">
+<title>Wanna</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="popout-window">
+<button type="button" id="popout" class="popout" aria-label="Buka agent yang memberi notifikasi">
+  <span class="popout-tile" id="popout-tile" aria-hidden="true"></span>
+  <span class="popout-text">
+    <span class="popout-agent" id="popout-agent"></span>
+    <span class="popout-title" id="popout-title"></span>
+    <span class="popout-body" id="popout-body"></span>
+    <span class="popout-progress" id="popout-progress" hidden aria-hidden="true">
+      <span class="popout-progress-fill" style="display:block"></span>
+    </span>
+  </span>
+  <span class="popout-dot" id="popout-dot" aria-hidden="true"></span>
+</button>
+<button type="button" id="popout-close" class="popout-close" aria-label="Tutup notifikasi" title="Tutup">×</button>
+<script src="bridge.js"></script>
+<script src="icons.js"></script>
+<script src="theme-apply.js"></script>
+<script src="popout.js"></script>
+</body>
+</html>

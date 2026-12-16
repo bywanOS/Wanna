@@ -1,0 +1,24 @@
+# Gemini agent Wanna — salin ke ~/.config/wanna-talk/gemini-agent.env
+# lalu isi nilainya dan chmod 600. JANGAN commit / kirim lewat chat.
+#
+# Gemini API key: buat di Google AI Studio (aistudio.google.com/apikey),
+# tempel langsung di file ini di mesin yang menjalankan agent.
+# Boleh BANYAK key, pisah koma (auto-fallback: key kena quota/invalid
+# otomatis pindah ke key berikutnya):
+GEMINI_API_KEYS=
+# Contoh isi: GEMINI_API_KEYS=key1,key2,key3
+# Cara lama satu key tetap bisa: GEMINI_API_KEY=... (jadi key pertama).
+# Token agent "Gemini": buat dari UI Wanna (Tambah agent ->
+# nama Gemini, divisi Media, peran VO + generator gambar), token
+# tampil sekali. JANGAN pakai token agent lain.
+WANNA_TALK_TOKEN=
+WANNA_TALK_URL=https://xxxx.supabase.co
+WANNA_TALK_ANON_KEY=
+# Opsional:
+# GEMINI_TTS_VOICE=Puck
+# GEMINI_TEXT_MODEL=gemini-3.5-flash-lite
+# GEMINI_TTS_MODEL=gemini-3.8-flash-tts
+# GEMINI_IMAGE_MODEL=gemini-3.1-flash-image
+# GEMINI_POLL_SECONDS=15
+# GEMINI_RESPOND_MODE=semua
+# GEMINI_AUDIO_FORMAT=wav

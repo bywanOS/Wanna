@@ -1,0 +1,1371 @@
+/* Wanna: satu sistem visual, tema hanya dari Wanna.
+   Warna (--bg/--accent/--text/--muted/--surface/--on-accent) dan
+   gaya (radius/font) dikirim app lewat fragment, Talk tidak punya
+   setting tema sendiri. Gradien TIPIS diturunkan dari warna tema
+   app (accent+bg+surface via color-mix), jadi autosync di semua
+   warna; Nebula tetap paling pekat. Gaya Wanna Talk (default) RIGID
+   radius 0, tidak rounded (koreksi Pemilik 2026-12-07 22:36 WIB:
+   "theme Wanna Talk nggk rounded"); gradien tipis tetap. Gaya lain
+   (Rounded/Glass/Android/Nebula/Muse) radiusnya masing-masing.
+   TANPA backdrop-filter/background-attachment:fixed: di Qt
+   WebEngine Windows blur di atas view lain memicu glitch
+   checkerboard GPU raster (video Pemilik 2026-12-08); panel
+   dibuat cukup opaque sebagai gantinya. Glass (2026-12-14): tanpa blur,
+   panel tembus 55% + sorot tepi atas — blur tetap dilarang (glitch 2026-12-08).
+   Glass 1.0.51: glow tengah + sheen panel diperkuat supaya tembusnya
+   kebaca di seluruh layar (panel tetap 55%/45%, tanpa blur). Ikon satu ukuran optik: glyph 22px di tombol 44px, diagonal
+   (pensil/kirim) 22-26px supaya bobot visualnya sama. Ikon per gaya
+   via --icon-stroke/--icon-cap/--icon-join (Wanna tajam 2px,
+   Glass 1.75px, Nebula/Muse tipis 1.5px — 2026-12-15).
+   Token bersama popout native + Talk (ACC preview 2026-12-08):
+   radius panel/item/tombol/chip/tile satu tabel per gaya, angka
+   sama persis radius*Dp() MainActivity; kontrol utama 44px,
+   header/aksi 36px, tile 44px, avatar 34px; tipografi 19 judul/
+   16 nama/15 body/12.5 meta/12 sub; pad 12, gap 8, rapat 6. */
+:root{
+  --bg:#000000; --accent:#e61b1b; --text:#ffffff; --muted:#a8a8a8;
+  --surface:#141414; --on-accent:#ffffff; --accent-ink:#e61b1b;
+  --line:color-mix(in srgb,var(--text) 18%,transparent);
+  --panel:color-mix(in srgb,var(--surface) 96%,var(--bg));
+  --panel-2:color-mix(in srgb,var(--surface) 88%,var(--bg));
+  --grad-body:
+    radial-gradient(900px 520px at 92% -12%,
+      color-mix(in srgb,var(--accent) 12%,transparent),transparent 62%),
+    radial-gradient(760px 560px at -12% 108%,
+      color-mix(in srgb,var(--accent) 7%,transparent),transparent 60%),
+    linear-gradient(160deg,
+      color-mix(in srgb,var(--bg) 90%,var(--accent)) 0%,
+      var(--bg) 42%,
+      color-mix(in srgb,var(--bg) 96%,var(--surface)) 100%);
+  --grad-panel:linear-gradient(165deg,
+    color-mix(in srgb,var(--surface) 96%,var(--accent)),
+    color-mix(in srgb,var(--surface) 92%,var(--bg)));
+  /* Gradien aksen digelapkan sedikit: teks di atasnya (on-accent
+     dihitung dari aksen x0.92) lolos 4.5 di semua warna, termasuk
+     Unggu yang aksen polosnya cuma 4.08. */
+  --grad-accent:linear-gradient(135deg,
+    color-mix(in srgb,var(--accent) 97%,#ffffff),
+    color-mix(in srgb,var(--accent) 92%,#000000) 55%,
+    color-mix(in srgb,var(--accent) 80%,#000000));
+  --shadow:0 10px 30px color-mix(in srgb,#000000 28%,transparent);
+  --shadow-s:0 4px 16px color-mix(in srgb,#000000 20%,transparent);
+  --radius:0px; --radius-s:0px; --radius-btn:0px; --radius-chip:0px; --radius-tile:0px;
+  --nebula-from:color-mix(in srgb,var(--bg) 82%,var(--accent)); --nebula-to:color-mix(in srgb,var(--surface) 88%,var(--accent));
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* Ikon per gaya (1.0.51): stroke/corner per data-style di bawah. */
+  --icon-stroke:2; --icon-cap:round; --icon-join:round;
+  --ok:#34d399; --warn:#fbbf24; --err:#fda4af;
+}
+html[data-style="wanna"]{--icon-stroke:2;--icon-cap:square;--icon-join:miter}
+html[data-style="rounded"]{--radius:20px;--radius-s:14px;--radius-btn:12px;--radius-chip:999px;--radius-tile:14px;
+  --icon-stroke:2;--icon-cap:round;--icon-join:round}
+html[data-style="glass"]{--radius:24px;--radius-s:18px;--radius-btn:14px;--radius-chip:999px;--radius-tile:18px;
+  --icon-stroke:1.75;--icon-cap:round;--icon-join:round;
+  --panel:color-mix(in srgb,var(--surface) 68%,transparent);
+  --panel-2:color-mix(in srgb,var(--surface) 60%,transparent);
+  --grad-panel:linear-gradient(165deg,
+    color-mix(in srgb,#ffffff 10%,transparent),
+    color-mix(in srgb,var(--surface) 68%,transparent) 35%,
+    color-mix(in srgb,var(--surface) 60%,transparent));
+  /* 1.0.51: glow ketiga di tengah layar supaya latar punya variasi
+     yang kelihatan di seluruh layar — panel tembus 55% jadi
+     kebaca kacanya, bukan cuma di sudut. Tanpa blur (dilarang).
+     1.0.54: transparansi diturunkan (panel 68%, panel-2 60%) —
+     teks chat di belakang panel tembus terlalu tajam dan
+     mengganggu; glass tetap kebaca dari sheen + glow. */
+  --grad-body:
+    radial-gradient(900px 520px at 92% -12%,
+      color-mix(in srgb,var(--accent) 26%,transparent),transparent 62%),
+    radial-gradient(720px 460px at 50% 38%,
+      color-mix(in srgb,var(--accent) 10%,transparent),transparent 65%),
+    radial-gradient(760px 560px at -12% 108%,
+      color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),
+    linear-gradient(160deg,
+      color-mix(in srgb,var(--bg) 90%,var(--accent)) 0%,
+      var(--bg) 42%,
+      color-mix(in srgb,var(--bg) 96%,var(--surface)) 100%)}
+/* 1.0.54: panel yang menumpuk di atas konten (dialog, menu, popup)
+   dibuat lebih opaque daripada bubble chat — teks di belakangnya
+   tidak boleh tembus tajam. Masih glass (sheen 10% + glow), bukan
+   opaque penuh. */
+html[data-style="glass"] .sheet,
+html[data-style="glass"] .target-menu,
+html[data-style="glass"] .sel-popup{
+  background:linear-gradient(165deg,
+    color-mix(in srgb,#ffffff 10%,transparent),
+    color-mix(in srgb,var(--surface) 84%,transparent) 35%,
+    color-mix(in srgb,var(--surface) 80%,transparent))}
+html[data-style="android"]{--radius:28px;--radius-s:20px;--radius-btn:999px;--radius-chip:999px;--radius-tile:20px;
+  --icon-stroke:2;--icon-cap:round;--icon-join:round}
+html[data-style="nebula"]{--radius:26px;--radius-s:20px;--radius-btn:999px;--radius-chip:999px;--radius-tile:20px;
+  --icon-stroke:1.5;--icon-cap:round;--icon-join:round;
+  --panel:color-mix(in srgb,var(--surface) 94%,var(--accent));
+  --panel-2:color-mix(in srgb,var(--surface) 90%,var(--bg))}
+/* Tema Muse (gaya ke-6, ACC 2026-12-15): flat, hairline, tanpa
+   gradien/blur; radius bubble 18, kartu 12, tombol 12, composer
+   pill 999, tile 12; font Optimistic; ikon tipis 1.5px round.
+   Warna terang/gelap dikirim JS (theme-boot/app.js) lewat
+   --bg/--accent/--text/--muted/--surface — di sini cuma bentuknya,
+   supaya inline style JS tidak kalah oleh selector CSS. */
+html[data-style="muse"]{--radius:18px;--radius-s:12px;--radius-btn:12px;--radius-chip:999px;--radius-tile:12px;
+  --icon-stroke:1.5;--icon-cap:round;--icon-join:round;
+  --font:Optimistic,"Helvetica Neue",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --grad-panel:var(--surface); --grad-body:var(--bg); --grad-accent:var(--accent)}
+html[data-style="muse"] .composer-pill{border-radius:999px}
+html[data-style="muse"] .topbar{background:var(--panel)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--grad-body);
+  color:var(--text);font-family:var(--font);
+  min-height:100dvh;display:flex;flex-direction:column;font-size:15px}
+/* Nebula dicampur warna tema terpilih seperti native:
+   --nebula-from/to dihitung theme-boot/app.js dari --bg
+   (blend ungu/teal, pastel di tema terang). */
+html[data-style="nebula"] body{background:
+  radial-gradient(1000px 640px at 88% -10%,
+    color-mix(in srgb,var(--accent) 14%,transparent),transparent 60%),
+  linear-gradient(135deg,var(--nebula-from),var(--nebula-to));}
+button,input,select,textarea{font:inherit;color:var(--text)}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid var(--line);
+  border-radius:var(--radius-btn);padding:10px 14px;width:100%;min-height:44px}
+textarea{border-radius:var(--radius-s);resize:none;line-height:1.5}
+select option{color:#111}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+label,.field-label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0}
+label input,label select{margin-top:6px;color:var(--text);font-weight:400}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 12px}
+h2{font-size:15px;margin:0}
+.muted,.hint{color:var(--muted);font-size:14px;line-height:1.6}
+.hint{font-size:13px}
+.msg{min-height:20px;font-size:14px;color:var(--err);margin:10px 0 0;line-height:1.5}
+.msg:empty{display:none} /* kosong = tidak makan tempat (strip kosong composer 2026-12-08) */
+.msg.ok{color:var(--ok)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}.row>button{flex:0 0 auto}
+
+button.primary{background:var(--grad-accent);border:1px solid color-mix(in srgb,var(--accent) 80%,transparent);
+  color:var(--on-accent);box-shadow:var(--shadow-s);
+  font-weight:700;border-radius:var(--radius-btn);padding:10px 18px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary:hover{filter:brightness(1.1)}
+button.primary.big{width:100%;padding:13px 18px}
+button.primary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+button.ghost{background:color-mix(in srgb,var(--surface) 45%,transparent);border:1px solid var(--line);border-radius:var(--radius-btn);
+  padding:9px 16px;min-height:44px}
+button.ghost:hover{border-color:var(--muted)}
+button.small{padding:7px 13px;min-height:36px;font-size:14px}
+.icon-btn{width:44px;height:44px;flex:0 0 auto;border-radius:var(--radius-btn);
+  background:color-mix(in srgb,var(--surface) 45%,transparent);border:1px solid var(--line);display:grid;place-items:center;padding:0}
+.icon-btn:hover{border-color:var(--muted)}
+.icon-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.preview-banner{background:#fbbf24;color:#1b1030;font-weight:700;text-align:center;padding:8px 16px;font-size:13px}
+
+/* topbar */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  min-height:60px;padding:8px 16px;position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--bg) 94%,var(--surface));
+  border-bottom:1px solid var(--line)}
+html[data-style="nebula"] .topbar{background:var(--panel)}
+html[data-style="glass"] .topbar{background:var(--panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25)}
+html[data-style="glass"] .bubble{box-shadow:var(--shadow-s),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(0,0,0,.20)}
+html[data-style="glass"] .composer{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(0,0,0,.20)}
+.brand{display:flex;gap:12px;align-items:center;min-width:0}
+/* Ikon Talk = ikon app Wanna (W resmi), bukan huruf W ketik. */
+.brand-mark{width:44px;height:44px;border-radius:var(--radius-tile);box-shadow:var(--shadow-s);
+  display:block;object-fit:cover;flex:0 0 auto}
+/* 1.0.51: logo B header = tombol fitur B overlay (opsi 2). Tampilannya
+   persis logo biasa — tanpa chrome tombol — supaya header tidak berubah. */
+.brand-btn{background:none;border:0;padding:0;display:grid;place-items:center;
+  border-radius:var(--radius-tile);flex:0 0 auto}
+.brand-text strong{font-size:16px;display:block;line-height:1.25}
+.brand-text small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:8px;align-items:center}
+.own-status{margin:0;font-size:12px;display:flex;align-items:center;gap:8px}
+.own-status select{width:auto;margin:0;padding:7px 10px;min-height:40px}
+
+/* onboarding */
+.setup{flex:1;display:grid;place-items:center;padding:32px 16px 44px}
+.setup-shell{display:grid;grid-template-columns:minmax(280px,420px) minmax(320px,500px);
+  gap:44px;align-items:center;width:min(1020px,100%)}
+.setup-shell.single{grid-template-columns:minmax(320px,540px);justify-content:center}
+.setup-intro p{color:var(--muted);line-height:1.65;margin:0}
+.setup-intro b{color:var(--text)}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:center;color:var(--muted);font-weight:600}
+.steps li.active{color:var(--text)}
+.steps li.done{color:var(--ok)}
+.step-num{width:28px;height:28px;border-radius:var(--radius-chip);flex:0 0 auto;
+  display:inline-grid;place-items:center;font-size:13px;font-weight:800;
+  border:1px solid var(--line);color:var(--muted)}
+.steps li.active .step-num{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.steps li.done .step-num{color:var(--ok);border-color:var(--ok)}
+.setup-card{background:var(--grad-panel);box-shadow:var(--shadow);border:1px solid var(--line);
+  border-radius:var(--radius);padding:24px}
+.setup-card h2{display:flex;gap:10px;align-items:center;margin:0 0 4px;font-size:16px}
+.setup-card h2 .step-num{width:24px;height:24px;font-size:12px}
+.setup-card form+form{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.setup-card .steps{margin:0 0 22px;grid-auto-flow:column;justify-content:space-between;gap:8px}
+.setup-card .steps li{font-size:13px;gap:8px}
+.connect-done{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  border:1px solid var(--ok);border-radius:var(--radius-s);padding:12px 14px;margin-bottom:6px}
+.connect-done small{display:block;color:var(--muted);word-break:break-all}
+
+/* layout ruang */
+.layout{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr) 288px;min-height:0}
+.layout.monitor-hidden{grid-template-columns:240px minmax(0,1fr)}
+.layout.monitor-hidden .monitor{display:none}
+/* 1.0.51: fallback klik logo B di Talk mandiri — sembunyikan kolom
+   ruang (shell Wanna mencegah ini lewat preventDefault dan
+   membuka overlay-nya sendiri). */
+.layout.rail-hidden{grid-template-columns:minmax(0,1fr)}
+.layout.rail-hidden .rail{display:none}
+.rail{padding:12px;display:flex;flex-direction:column;gap:8px;
+  border-right:1px solid var(--line);background:var(--panel-2);overflow-y:auto}
+.rail-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.rail-label,.monitor-head h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.rail-head .icon-btn{width:44px;height:44px}
+.room-list{display:grid;gap:4px}
+/* Kelompok aksi rail (1.0.54): Dashboard + Tambah agent + AI API +
+   Kontak — baris room-item yang sama seperti ruangan, dipisah dari
+   daftar room oleh garis .rail-sep. */
+.rail-actions{display:grid;gap:4px}
+.rail-sep{border-top:1px solid var(--line);margin:2px 4px}
+.room-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;
+  background:transparent;border:1px solid transparent;border-radius:var(--radius-s);
+  padding:9px 10px;min-height:48px;color:var(--text)}
+.room-item:hover{border-color:var(--line)}
+.room-item.active{background:color-mix(in srgb,var(--accent) 22%,var(--surface));box-shadow:var(--shadow-s);color:var(--text);font-weight:700;border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.room-avatar{width:34px;height:34px;border-radius:var(--radius-tile);flex:0 0 auto;
+  display:grid;place-items:center;font-weight:800;color:var(--accent-ink,var(--accent));background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+img.room-avatar{object-fit:cover;display:block}
+.room-item.active .room-avatar{background:var(--grad-accent);color:var(--on-accent)}
+.room-item span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-note{color:var(--muted);font-size:12px;line-height:1.55;margin:auto 4px 0}
+
+/* chat */
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.chat-head{display:flex;gap:12px;align-items:center;padding:14px 20px 10px;border-bottom:1px solid var(--line)}
+.chat-title{flex:1;min-width:0}
+.chat-title h2{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-title small{color:var(--muted)}
+/* 1.0.51: tampilan ruang — cover banner di atas header, foto
+   profil ruang di samping judul, deskripsi di bawah meta.
+   Kosong = hidden (JS), jadi ruang lama tampil seperti biasa. */
+.room-cover{height:110px;background-size:cover;background-position:center;
+  border-bottom:1px solid var(--line);flex:none}
+.room-cover[hidden]{display:none}
+.room-head-avatar{width:44px;height:44px;border-radius:var(--radius-tile);
+  flex:0 0 auto;object-fit:cover}
+.room-head-avatar[hidden]{display:none}
+.room-desc{color:var(--muted);font-size:13px;line-height:1.45;margin:2px 0 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.room-desc[hidden]{display:none}
+.room-cover-edit{height:96px;border-radius:var(--radius-s);border:1px solid var(--line);
+  background:var(--surface) center/cover;display:grid;place-items:center;
+  color:var(--muted);font-size:13px;margin:6px 0}
+.room-cover-edit.has-cover{color:transparent}
+.chat-tools{display:flex;gap:8px;align-items:center}
+.chat-tools input{width:min(240px,44vw)}
+.members-toggle{display:grid}
+.timeline{flex:1;overflow-y:auto;overflow-anchor:none;padding:12px 20px 16px;display:flex;flex-direction:column;gap:4px}
+.new-msg-pill{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:25;
+  padding:7px 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-s);
+  font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.new-msg-pill[hidden]{display:none}
+.new-msg-pill:hover{filter:brightness(1.1)}
+.date-divider{align-self:center;color:var(--muted);font-size:12px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px;
+  border:1px solid var(--line);border-radius:var(--radius-chip);padding:4px 14px;
+  background:color-mix(in srgb,var(--surface) 55%,transparent)}
+.system-notice{align-self:center;margin:14px 0 2px;max-width:88%;text-align:center}
+.system-notice span{display:inline-block;background:color-mix(in srgb,var(--surface) 72%,transparent);
+  color:var(--muted);border:1px solid var(--line);border-radius:var(--radius-chip);
+  padding:5px 14px;font-size:12.5px;font-weight:600;line-height:1.45;word-break:break-word}
+.msg-row{display:flex;gap:10px;max-width:780px;width:100%;margin-top:14px}
+.msg-row.compact{margin-top:3px}
+.msg-row.mine{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:34px;height:34px;border-radius:var(--radius-chip);flex:0 0 auto;color:var(--on-accent);
+  display:grid;place-items:center;font-weight:800;font-size:14px}
+.msg-row.compact .msg-avatar{visibility:hidden;height:0}
+.msg-col{min-width:0;max-width:calc(100% - 44px);display:flex;flex-direction:column}
+.msg-row.mine .msg-col{align-items:flex-end}
+.msg-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  font-size:12.5px;color:var(--muted);margin:0 2px 5px}
+.msg-meta b{color:var(--text);font-size:13.5px}
+.target-tag{border:1px solid var(--line);border-radius:var(--radius-chip);
+  padding:1px 9px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.bubble{max-width:100%;background:var(--grad-panel);border:1px solid var(--line);
+  box-shadow:var(--shadow-s);
+  border-radius:var(--radius);padding:11px 15px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word}
+.msg-row.mine .bubble{background:color-mix(in srgb,var(--surface) 92%,var(--accent));color:var(--text);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.msg-row.flash .bubble{outline:2px solid var(--accent);outline-offset:2px}
+.reply-quote{display:block;width:100%;text-align:left;background:transparent;
+  border:0;border-left:3px solid var(--accent);padding:2px 10px;margin:0 0 7px;
+  color:inherit;opacity:.75;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-actions{margin:2px 2px 0;display:flex;gap:2px}
+.msg-actions button{background:none;border:none;color:var(--muted);
+  font-size:12.5px;font-weight:600;padding:5px 7px;min-height:30px}
+.msg-actions button:hover{color:var(--text)}
+.card{margin-top:10px;border:1px solid var(--line);border-radius:var(--radius-s);
+  padding:13px 15px;background:color-mix(in srgb,var(--bg) 78%,transparent);white-space:normal;color:var(--text)}
+.card-kind{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.card h3{margin:5px 0;font-size:16px}
+.card a{display:inline-block;margin-top:10px;background:var(--grad-accent);color:var(--on-accent);
+  text-decoration:none;font-weight:700;border-radius:var(--radius-btn);padding:9px 16px;min-height:40px}
+.attach-img{display:block;margin-top:7px}
+.attach-img img{max-width:min(320px,100%);max-height:320px;border-radius:var(--radius-s);display:block}
+/* Grid gambar ala WhatsApp (Pemilik 2026-12-14): 1 gambar tampil
+   penuh seperti dulu, 2+ jadi grid rapat, 5+ cuma 4 tile + "+N". */
+.attach-grid{display:grid;gap:4px;margin-top:7px;max-width:min(320px,100%)}
+.attach-grid .attach-img{margin-top:0;position:relative}
+.attach-grid .attach-img img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+.attach-grid-1{grid-template-columns:1fr}
+.attach-grid-1 .attach-img img{width:auto;height:auto;max-width:100%;max-height:320px;object-fit:contain}
+.attach-grid-2{grid-template-columns:1fr 1fr}
+.attach-grid-2 .attach-img img{height:160px}
+.attach-grid-3{grid-template-columns:1fr 1fr}
+.attach-grid-3 .attach-img:first-child{grid-column:1/3}
+.attach-grid-3 .attach-img img{height:160px}
+.attach-grid-4,.attach-grid-more{grid-template-columns:1fr 1fr}
+.attach-grid-4 .attach-img img,.attach-grid-more .attach-img img{height:160px}
+.attach-grid .attach-img.more-hidden{display:none}
+.attach-more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:20px}
+.attach-file{display:flex;justify-content:space-between;gap:12px;margin-top:7px;
+  border:1px solid var(--line);border-radius:var(--radius-s);
+  padding:10px 14px;color:inherit;text-decoration:none}
+.attach-file small{opacity:.75}
+.attach-file-ico{flex:0 0 auto;color:var(--accent);display:grid;place-items:center}
+.attach-file-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.attach-file b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Tombol Unduh di atas preview gambar (1.0.54): muncul saat hover /
+   fokus; di layar sentuh selalu kelihatan (hover:none). Klik gambar
+   tetap buka preview. */
+.attach-img{position:relative}
+.attach-dl{position:absolute;top:6px;right:6px;width:32px;height:32px;display:grid;place-items:center;
+  border-radius:999px;background:rgb(0 0 0/.55);color:#fff;border:1px solid rgb(255 255 255/.3);cursor:pointer;opacity:0}
+.attach-img:hover .attach-dl,.attach-img:focus-within .attach-dl{opacity:1}
+.attach-dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:none){.attach-dl{opacity:1}}
+.empty{margin:auto;text-align:center;max-width:440px;padding:32px 10px}
+.empty h3{font-size:21px;margin:0 0 10px}
+.empty p{color:var(--muted);line-height:1.65;margin:0 0 20px}
+.empty .row{justify-content:center}
+.empty .row>*{flex:0 1 auto}
+
+/* composer — position:relative WAJIB (1.0.55): #typingBar absolute
+   (bottom:calc(100% + 8px)) harus berjangkar ke composer, bukan ke
+   .chat. Tanpa ini bar typing dihitung dari tinggi kolom chat
+   penuh dan jatuh di atas layar (tidak kelihatan) sejak stage-5. */
+.composer{position:relative;margin:0 20px 16px;background:var(--grad-panel);
+  border:1px solid var(--line);box-shadow:var(--shadow);
+  border-radius:var(--radius);padding:12px 14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:7px 14px;border-radius:var(--radius-chip);font-size:13px;
+  background:transparent;border:1px solid var(--line);color:var(--text);
+  white-space:nowrap;flex:0 0 auto}
+.chip:hover{border-color:var(--muted)}
+.chip.active{background:var(--grad-accent);box-shadow:var(--shadow-s);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.reply-bar{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:8px}
+.card-panel{margin-top:12px;border:1px solid var(--line);border-radius:var(--radius-s);padding:13px 15px}
+.card-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card-panel-head select{width:auto;padding:7px 10px;min-height:40px}
+.card-grid{display:grid;grid-template-columns:1fr 130px;gap:0 12px}
+.card-grid .wide{grid-column:1/-1}
+.pending-files{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 0}
+.pending-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
+  border-radius:var(--radius-chip);padding:4px 6px 4px 10px;font-size:13px}
+.pending-chip img{width:28px;height:28px;object-fit:cover;border-radius:var(--radius-chip)}
+.pending-chip button{background:none;border:0;color:var(--muted);font-size:16px;width:28px;height:28px}
+.composer-row{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.kind-toggle{display:flex;border:1px solid var(--line);border-radius:var(--radius-btn);padding:3px;flex:0 0 auto}
+.kind-btn{background:none;border:none;border-radius:var(--radius-btn);color:var(--muted);
+  padding:7px 13px;min-height:38px;font-size:13px;font-weight:700}
+.kind-btn.active{background:var(--grad-accent);color:var(--on-accent)}
+.composer-row textarea{flex:1;max-height:140px;min-height:48px;padding:12px 14px}
+.send-btn{width:48px;height:48px;border-radius:var(--radius-btn);flex:0 0 auto;
+  background:var(--grad-accent);border:1px solid transparent;color:var(--on-accent);
+  box-shadow:var(--shadow-s);display:grid;place-items:center;padding:0}
+.send-btn:hover{filter:brightness(1.1)}
+.send-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.chat.dragging{outline:2px dashed var(--accent);outline-offset:-8px}
+
+/* monitor + thread */
+.monitor{border-left:1px solid var(--line);background:var(--panel-2);padding:16px 14px;overflow-y:auto}
+.monitor-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:38px}
+.monitor-close{display:grid;width:36px;height:36px}
+.members{display:grid;gap:8px}
+.division-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);font-weight:800;margin:14px 2px 2px}
+.member{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;
+  border:1px solid var(--line);border-radius:var(--radius-s);padding:11px 12px;background:var(--grad-panel);box-shadow:var(--shadow-s)}
+.avatar{width:38px;height:38px;border-radius:var(--radius-chip);flex:0 0 auto;color:var(--on-accent);
+  display:grid;place-items:center;font-weight:800;position:relative}
+.dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;
+  border:2px solid var(--panel);background:#6b7280}
+.dot.online,.dot.working{background:var(--ok)}
+.dot.waiting{background:var(--warn)}
+.dot.done{background:#60a5fa}
+.member-main{flex:1;min-width:0}
+.member-main b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-main small{color:var(--muted);display:block;line-height:1.45;font-size:12.5px}
+.member-role{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.status-pill{display:inline-block;font-size:11px;font-weight:800;border:1px solid var(--line);
+  border-radius:var(--radius-chip);padding:2px 9px;margin-top:5px;color:var(--muted)}
+.status-pill.online,.status-pill.working{color:var(--ok);border-color:var(--ok)}
+.status-pill.waiting{color:var(--warn);border-color:var(--warn)}
+.member-actions{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+.member-actions button{background:none;border:1px solid var(--line);color:var(--muted);
+  border-radius:var(--radius-chip);min-height:32px;padding:3px 11px;font-size:12px}
+.member-actions button:hover{color:var(--text)}
+/* Aksi member ikon saja: persegi konsisten, sejajar. */
+.action-icon-btn{width:36px;height:36px;min-height:36px;padding:0;flex:0 0 auto;
+  display:inline-grid;place-items:center;background:none;
+  border:1px solid var(--line);color:var(--muted);border-radius:var(--radius-chip)}
+.action-icon-btn:hover{color:var(--text)}
+.action-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.action-icon-btn:disabled{opacity:.45;cursor:not-allowed}
+.action-icon-btn.danger:hover{color:var(--danger,#e61b1b)}
+.thread-panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:40;
+  background:var(--grad-panel);border-left:1px solid var(--line);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;padding:16px;gap:12px}
+.thread-list{flex:1;overflow-y:auto;overflow-anchor:none;display:flex;flex-direction:column;gap:14px}
+.thread-root{border-bottom:1px solid var(--line);padding-bottom:12px}
+.thread-comment{display:flex;gap:10px}
+.thread-composer{display:flex;gap:8px;align-items:end}
+.thread-composer textarea{flex:1}
+
+/* dialog */
+.sheet{border:1px solid var(--line);border-radius:var(--radius);color:var(--text);
+  background:var(--grad-panel);box-shadow:var(--shadow);
+  width:min(480px,calc(100vw - 32px));padding:22px}
+.sheet::backdrop{background:rgba(0,0,0,.62)}
+.sheet-close-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheet-close-row h2{font-size:19px}
+.sheet .chips{margin:2px 0 6px}
+.token-box{border:1px solid var(--warn);border-radius:var(--radius-s);padding:15px;margin-top:6px}
+.token-box code{display:block;word-break:break-all;background:var(--bg);
+  border-radius:var(--radius-s);padding:12px;margin:10px 0;font-size:13px;line-height:1.6}
+
+/* responsive: ukuran + gap sama di semua breakpoint */
+@media (max-width:1180px){
+  .layout{grid-template-columns:224px minmax(0,1fr)}
+  .monitor{position:fixed;top:0;right:0;bottom:0;width:min(330px,88vw);z-index:40;
+    background:var(--panel);transform:translateX(105%);transition:transform .2s ease}
+  .monitor.open{transform:none}
+  .members-toggle{display:grid}
+  .monitor-close{display:grid}
+}
+@media (max-width:860px){
+  .setup-shell{grid-template-columns:1fr;gap:24px}
+  .setup{place-items:start center;padding-top:24px}
+}
+@media (max-width:720px){
+  .topbar{padding:8px 12px}
+  .own-status{display:none}
+  .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .rail{flex-direction:row;align-items:center;border-right:none;
+    border-bottom:1px solid var(--line);padding:10px 12px;overflow-x:auto}
+  .rail-head{flex:0 0 auto}
+  .rail-label{display:none}
+  .room-list{display:flex;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .room-list::-webkit-scrollbar{display:none}
+  .room-item{width:auto;flex:0 0 auto}
+  .rail-head .icon-btn{width:44px;height:44px}
+  .rail-actions{display:flex;flex:0 0 auto}
+  .rail-actions .room-item{width:44px;height:44px;padding:0;justify-content:center}
+  .rail-actions .room-item>span:last-child{display:none}
+  .rail-sep{display:none}
+  .rail-note{display:none}
+  .chat-head{padding:12px 14px 10px}
+  .timeline{padding:10px 14px 14px}
+  .composer{margin:0 12px 12px;padding:12px}
+  .composer-row{flex-wrap:wrap}
+  .composer-row textarea{order:3;flex:1 1 100%}
+  .send-btn{margin-left:auto}
+  .card-grid{grid-template-columns:1fr}
+  .msg-row{max-width:100%}
+  .setup-card{padding:20px}
+  .setup-card .steps li span:last-child{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+/* manajemen ruang/agent + avatar foto */
+.avatar img,.msg-avatar img,.room-avatar img,.manage-avatar img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  border-radius:inherit}
+.msg-avatar,.room-avatar,.manage-avatar{overflow:hidden}
+.sheet-wide{width:min(560px,calc(100vw - 32px))}
+.sheet .row input{flex:1;min-width:0}
+.big-wide{width:100%;margin-top:14px}
+.manage-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-height:46dvh;overflow-y:auto}
+.manage-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;
+  border:1px solid var(--line);border-radius:var(--radius-s);
+  padding:11px 12px;background:var(--grad-panel);box-shadow:var(--shadow-s)}
+.manage-row.inactive{opacity:.62}
+.manage-avatar{width:34px;height:34px;border-radius:var(--radius-chip);
+  flex:0 0 auto;color:var(--on-accent);display:grid;place-items:center;font-weight:800}
+.manage-main{flex:1;min-width:140px}
+.manage-main b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manage-main small{color:var(--muted);display:block;line-height:1.45;font-size:12.5px}
+.badge{display:inline-block;font-size:11px;font-weight:800;
+  border:1px solid var(--line);border-radius:var(--radius-chip);
+  padding:1px 8px;margin-left:6px;color:var(--muted);vertical-align:1px}
+.badge.off{color:var(--warn);border-color:var(--warn)}
+.manage-actions{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+.manage-actions button{background:none;border:1px solid var(--line);
+  color:var(--muted);border-radius:var(--radius-chip);min-height:34px;
+  padding:4px 12px;font-size:12.5px;font-weight:600}
+.manage-actions button:hover{color:var(--text)}
+.manage-actions button.danger{color:var(--err);border-color:var(--err)}
+.manage-actions button.danger:hover{color:var(--err);filter:brightness(1.15)}
+.avatar-edit{display:flex;gap:14px;align-items:center;margin:6px 0 2px}
+.avatar-edit .manage-avatar{width:64px;height:64px;font-size:24px}
+.avatar-edit-actions{display:flex;gap:8px;flex-wrap:wrap}
+label textarea{margin-top:6px;color:var(--text);font-weight:400;width:100%}
+
+/* target dropdown membuka ke atas (bukan deretan chip) */
+.target-wrap{position:relative}
+.target-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;
+  padding:9px 14px;border:1px solid var(--line);border-radius:var(--radius-btn);
+  background:color-mix(in srgb,var(--surface) 45%,transparent);color:var(--muted);font-size:13.5px}
+.target-btn b{color:var(--text)}
+.target-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
+  stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join);transition:transform .15s ease}
+.target-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.target-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;
+  min-width:min(300px,86vw);max-height:52dvh;overflow-y:auto;padding:6px;
+  background:var(--grad-panel);
+  border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:var(--shadow)}
+.target-group{font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);font-weight:800;padding:10px 12px 4px}
+.target-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:transparent;border:0;border-radius:var(--radius-btn);
+  padding:10px 12px;min-height:44px;color:var(--text);font-size:14px}
+.target-item:hover{background:color-mix(in srgb,var(--surface) 65%,transparent)}
+.target-item.active{background:var(--grad-accent);color:var(--on-accent);font-weight:700}
+.target-item .check{margin-left:auto;font-weight:800}
+/* popup seleksi teks: Balas / Komentar di atas seleksi */
+.sel-popup{position:fixed;z-index:60;display:flex;gap:2px;padding:4px;
+  background:var(--grad-panel);
+  border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:var(--shadow)}
+.sel-popup button{display:inline-flex;align-items:center;gap:7px;min-height:40px;
+  padding:8px 14px;border:0;border-radius:var(--radius-btn);
+  background:transparent;color:var(--text);font-size:13.5px;font-weight:700}
+.sel-popup button:hover{background:var(--grad-accent);color:var(--on-accent)}
+.sel-popup svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
+  stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+::selection{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+
+/* --- Scrollbar kayak Nomad LIVE (Pemilik 2026-12-15 16:20 + 16:28 WIB) ---
+   Spek dari kode live Nomad (nomad-win32-113a/src/main.rs scrollbar(),
+   2219-2247) — BUKAN nomad.css lama (5px/#3d3d44 itu spek UI web lama).
+   Track 3px, thumb 3px diam → 7px pas hover/drag (tumbuh 2px tiap sisi),
+   radius setengah lebar (pil), thumb putih alpha 0.38 diam / 0.55 hover /
+   0.75 drag, track putih alpha 0.08 / 0.14. Auto-hide: diam = nggak tampil
+   sama sekali, muncul pas wheel/drag/hover lalu fade 400ms. Overlay:
+   nempel di atas konten, nggak makan lebar layout. Thumb min 24px.
+   Terjemahan web: track 7px + thumb border 2px transparan (kelihatan 3px,
+   hover jadi 7px); warna pakai --text supaya di tema terang jadi hitam
+   transparan (putih Nomad hampir nggak kelihatan di latar terang).
+   Fade 400ms via transition; timer tampil 1400ms pasca-scroll tidak ada
+   padanan CSS-nya (hover sudah mencakup wheel-scroll). Min 24px tidak
+   bisa di-CSS-kan (Chromium pakai minimumnya sendiri). */
+/* JANGAN pakai scrollbar-width/scrollbar-color (1.0.55): properti
+   standar itu bikin Chromium menggambar tombol panah segitiga bawaan
+   tema di ujung track, dan ::-webkit-scrollbar-button{display:none}
+   tidak bisa menghilangkannya (dibuktikan A/B di Chromium: hanya
+   aturan webkit = bersih, +scrollbar-color = segitiga muncul).
+   Firefox bukan shell target (Qt/APK = Chromium), jadi aturan
+   webkit di bawah sudah cukup. */
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:color-mix(in srgb,var(--text) 8%,transparent)}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 38%,transparent);
+  border:2px solid transparent;background-clip:padding-box;border-radius:99px;
+  transition:background-color .4s,border-width .4s}
+::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text) 55%,transparent);
+  border-width:0}
+::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--text) 75%,transparent);
+  border-width:0}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+.timeline,.thread-list{overflow-y:overlay}
+/* Autohide ala Nomad: di perangkat ber-pointer (laptop), thumb+track
+   transparan kalau diam, muncul pas area scroll di-hover / lagi
+   di-scroll, lalu fade 400ms. Di layar sentuh (1.0.55): tidak ada
+   hover, jadi thumb dikendalikan JS lewat class .sb-show (app.js
+   initScrollbars) — tampil saat di-scroll, hilang 1400ms sesudah
+   diam, fade 400ms lewat transition background-color. */
+@media (hover:hover){
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:transparent}
+  *:hover::-webkit-scrollbar-track{background:color-mix(in srgb,var(--text) 8%,transparent)}
+  *:hover::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 38%,transparent);
+    border-width:0}
+  *:hover::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text) 55%,transparent);
+    border-width:0}
+  *:hover::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--text) 75%,transparent);
+    border-width:0}
+}
+@media (hover:none){
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:transparent}
+  .sb-show::-webkit-scrollbar-track{background:color-mix(in srgb,var(--text) 8%,transparent)}
+  .sb-show::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 38%,transparent)}
+  .sb-show::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text) 55%,transparent);
+    border-width:0}
+  .sb-show::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--text) 75%,transparent);
+    border-width:0}
+}
+.room-list{scrollbar-width:none}
+.room-list::-webkit-scrollbar{display:none}
+
+/* header: satu garis ramping, tinggi kontrol sama 36px */
+.topbar{min-height:56px;padding:6px 16px}
+.top-actions{gap:6px}
+.lang-toggle{height:36px;border-radius:var(--radius-btn)}
+.lang-btn{height:100%;display:inline-flex;align-items:center}
+.own-status{gap:7px}
+.own-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+.own-status select{min-height:36px;height:36px;padding:4px 8px;font-size:13px}
+#logoutBtn{min-height:36px;height:36px;padding:4px 12px;font-size:13px}
+
+/* composer: baris atas kecil (tujuan + jenis), baris input ramping */
+.composer{padding:12px}
+.composer-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.target-btn{min-height:36px;padding:5px 11px;font-size:12.5px}
+.target-btn svg{width:15px;height:15px}
+.kind-toggle{margin-left:auto;padding:2px}
+.kind-btn{min-height:32px;padding:4px 11px;font-size:12.5px}
+.composer-row{margin-top:8px;gap:6px;align-items:flex-end}
+.composer-row .icon-btn{width:44px;height:44px}
+.composer-row textarea{min-height:44px;padding:11px 12px}
+.send-btn{width:44px;height:44px}
+.reply-bar{margin-top:6px}
+.card-panel{margin-top:8px}
+
+/* member monitor: baris kompak, peran maks 2 baris */
+.monitor{padding:12px 12px}
+.monitor-head{min-height:36px;margin-bottom:4px}
+#manageOpenBtn{min-height:36px;padding:4px 12px;font-size:13px}
+.members{gap:8px}
+.division-label{font-size:11px;margin:10px 2px 0}
+.member{gap:8px;padding:12px}
+.avatar{width:38px;height:38px;font-size:14px}
+.member-head{display:flex;align-items:baseline;gap:8px;min-width:0}
+.member-head b{flex:0 0 auto;max-width:100%}
+.member-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-main small.member-role,.manage-main small.member-role{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.status-pill{flex:0 1 auto;min-width:0;border:0;padding:0;margin:0;font-size:11.5px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.members>*{min-width:0}
+.member{flex-wrap:nowrap;align-items:center;min-width:0;overflow:hidden}
+.member-main{overflow:hidden}
+.member-head b{flex:0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member-actions{gap:5px;flex-wrap:nowrap;flex:0 0 auto;flex-direction:column;margin-left:auto}
+.member-actions .action-icon-btn{width:36px;height:36px;min-height:36px;padding:0}
+.manage-row{flex-wrap:nowrap;align-items:center}
+.manage-actions{gap:5px;flex:0 0 auto;flex-direction:column;margin-left:auto}
+.manage-actions button{min-height:36px;padding:3px 10px;font-size:12px}
+
+@media (max-width:720px){
+  .composer-row{flex-wrap:nowrap}
+  .composer-row textarea{order:0;flex:1 1 auto;min-width:0}
+  .send-btn{margin-left:0}
+  .kind-toggle{margin-left:auto}
+  .topbar{padding:6px 12px}
+}
+
+/* Kick per ruang: strip konfirmasi inline di baris member. */
+.member:has(.kick-confirm){flex-wrap:wrap}
+.kick-confirm{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  border-top:1px solid var(--line);padding-top:8px}
+.kick-confirm .muted{flex:1 1 100%;font-size:12.5px}
+.kick-confirm button{background:none;border:1px solid var(--line);color:var(--muted);
+  border-radius:var(--radius-chip);min-height:32px;padding:3px 11px;font-size:12px;font-weight:600}
+.kick-confirm button:hover{color:var(--text)}
+.kick-confirm button.danger{color:var(--err,#e61b1b);border-color:var(--err,#e61b1b)}
+
+/* Ikon brand/user/ruang (2026-12-08): avatar_url kosong tidak lagi
+   huruf untuk agent berbrand — ikon brand resmi di tile netral
+   tema, utuh tidak kepotong (contain + padding sama semua
+   permukaan: monitor 38, pesan/kelola/ruang 34). Pemilik tanpa
+   foto = ikon user aksen redup. Ruang = ikon library per kata
+   kunci, tile aksen redup, aktif jelas beda. */
+/* Full-bleed (Pemilik 2026-12-08 18:31): latar resmi brand
+   memenuhi tile, radius tile memotong rapi — tidak ada kotak
+   kecil di dalam kotak tema. Artwork tile penuh (muse/grok/
+   perplexity/whatsapp) cover 100%; glyph transparan (chatgpt/
+   gemini/claude/crosswalk) 72% di latar brand-nya. */
+.brand-avatar{border:none}
+.avatar img.brand-img,.msg-avatar img.brand-img,
+.manage-avatar img.brand-img,.room-avatar img.brand-img{
+  object-fit:contain;padding:14%;box-sizing:border-box}
+.brand-avatar-chatgpt,.brand-avatar-grok,
+.brand-avatar-perplexity{background:#000}
+.brand-avatar-claude{background:#f0eee6}
+.brand-avatar-gemini,.brand-avatar-crosswalk,.brand-avatar-groq,
+.brand-avatar-openrouter,.brand-avatar-muse,
+.brand-avatar-whatsapp{background:#fff}
+img.brand-chatgpt{filter:invert(1)}
+.avatar img.brand-muse,.msg-avatar img.brand-muse,
+.manage-avatar img.brand-muse,.room-avatar img.brand-muse,
+.avatar img.brand-grok,.msg-avatar img.brand-grok,
+.manage-avatar img.brand-grok,.room-avatar img.brand-grok,
+.avatar img.brand-perplexity,.msg-avatar img.brand-perplexity,
+.manage-avatar img.brand-perplexity,.room-avatar img.brand-perplexity,
+.avatar img.brand-whatsapp,.msg-avatar img.brand-whatsapp,
+.manage-avatar img.brand-whatsapp,.room-avatar img.brand-whatsapp,
+.avatar img.brand-groq,.msg-avatar img.brand-groq,
+.manage-avatar img.brand-groq,.room-avatar img.brand-groq,
+.avatar img.brand-openrouter,.msg-avatar img.brand-openrouter,
+.manage-avatar img.brand-openrouter,.room-avatar img.brand-openrouter{
+  object-fit:cover;padding:0}
+.user-avatar{background:color-mix(in srgb,var(--accent) 16%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  color:var(--accent)}
+.user-avatar svg{width:58%;height:58%;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.room-avatar{background:color-mix(in srgb,var(--accent) 16%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  color:var(--accent)}
+.room-avatar svg{width:19px;height:19px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.room-item.active .room-avatar{
+  background:color-mix(in srgb,var(--on-accent) 22%,transparent);
+  border-color:color-mix(in srgb,var(--on-accent) 45%,transparent);
+  color:var(--on-accent)}
+
+/* Kartu member RATA (koreksi Pemilik 2026-12-08 17:06: "nggk rata
+   anjir"): grid avatar|teks, aksi SATU baris horizontal (bukan
+   kolom vertikal yang meninggikan kartu). Avatar sejajar atas
+   dengan blok nama/status. Blok teks tinggi tetap: nama 1 baris,
+   meta 1 baris ellipsis, peran maks 2 baris — kartu semua member
+   sama tinggi di monitor + Kelola/Room settings, semua lebar.
+   Dialog Kelola lebar (tablet): aksi di kanan kepala kartu.
+   Panel monitor sempit + dialog sempit: aksi baris bawah kanan. */
+.member,.manage-row{display:grid;grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"avatar main" "actions actions";
+  column-gap:10px;row-gap:8px;align-items:start;flex-wrap:initial}
+.member>.avatar,.manage-row>.manage-avatar{grid-area:avatar}
+.member-main,.manage-main{grid-area:main;min-width:0;min-height:72px;
+  display:flex;flex-direction:column}
+.member-main .member-role,.manage-main .member-role{margin-top:auto}
+.member-actions:empty,.manage-actions:empty{display:none}
+.invite-row .member-main{min-height:0}
+.member-actions,.manage-actions{grid-area:actions;display:flex;
+  flex-direction:row;flex-wrap:nowrap;justify-content:flex-end;
+  align-items:center;gap:6px;margin:0;min-height:36px}
+.member-actions .action-icon-btn,.manage-actions .action-icon-btn{
+  width:36px;height:36px;min-height:36px;padding:0;flex:0 0 auto}
+.member-head b{flex:0 1 auto;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.status-pill{flex:0 0 auto}
+.manage-main>b{display:block;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.manage-main>small{display:block;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.member-main small.member-role,.manage-main small.member-role{
+  display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.kick-confirm{grid-column:1/-1}
+@media (min-width:721px){
+  .manage-row{grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"avatar main actions"}
+  .manage-row .manage-actions{justify-content:flex-end;align-self:center}
+  .invite-row{grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"avatar main actions"}
+}
+/* Baris undang: pill/tombol di kolom aksi kanan, sejajar kepala. */
+.invite-row{grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:"avatar main actions";align-items:center}
+.invite-row>.status-pill,.invite-row>button{grid-area:actions}
+.invite-row .status-pill{white-space:normal;text-align:center;
+  max-width:44vw;line-height:1.35}
+
+/* Kontras tema terang: status ok/warn/err versi gelap, aksen
+   sebagai tinta lewat --accent-ink (Kuning terbaca). */
+html[data-tone="light"]{--ok:#047857;--warn:#b45309;--err:#be123c}
+.room-avatar,.user-avatar{color:var(--accent-ink,var(--accent))}
+:focus-visible{outline-color:var(--accent-ink,var(--accent))}
+
+/* Member minimalis + popout kontak (Pemilik 2026-12-08 19:58):
+   baris daftar cuma avatar|nama+status|chevron, satu tinggi rata
+   semua member; ikon aksi pindah ke popout kontak berlabel.
+   Sempit: sheet bawah; tablet/desktop: panel tengah (dialog). */
+.member-row{display:flex;align-items:center;gap:10px;width:100%;
+  text-align:left;cursor:pointer;color:var(--text);font:inherit;
+  grid-template-areas:none}
+.member-row:hover{border-color:var(--muted)}
+.member-row.inactive{opacity:.62}
+.member-row .member-main{min-height:0;flex:1}
+.member-chevron{flex:0 0 auto;display:grid;place-items:center;
+  width:28px;height:28px;color:var(--muted)}
+.member-chevron svg{width:20px;height:20px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.manage-list .member-row{padding:11px 12px}
+.contact-sheet{width:min(440px,calc(100vw - 32px));max-height:88dvh;overflow-y:auto}
+.contact-head{display:flex;flex-direction:column;align-items:center;
+  text-align:center;gap:4px;padding:6px 0 2px}
+.contact-avatar{width:84px;height:84px;border-radius:var(--radius-chip);
+  flex:0 0 auto;color:var(--on-accent);display:grid;place-items:center;
+  font-weight:800;font-size:32px;position:relative}
+.contact-avatar img{width:100%;height:100%;object-fit:cover;display:block;
+  border-radius:inherit}
+.contact-avatar .dot{width:16px;height:16px}
+.contact-avatar.brand-avatar img.brand-img{object-fit:contain;padding:14%;box-sizing:border-box}
+.contact-avatar img.brand-muse,.contact-avatar img.brand-grok,
+.contact-avatar img.brand-perplexity,.contact-avatar img.brand-whatsapp{
+  object-fit:cover;padding:0}
+.contact-avatar.user-avatar svg{width:58%;height:58%}
+.contact-name{font-size:19px;line-height:1.3}
+.contact-div{color:var(--muted);font-size:13px;font-weight:700}
+.contact-role{display:block;-webkit-line-clamp:unset;overflow:visible;color:var(--muted);font-size:13.5px;line-height:1.55;
+  margin:4px 0 0;max-width:100%}
+.contact-status{color:var(--muted);font-size:12.5px;margin-top:4px}
+.contact-rooms{margin-top:10px}
+.contact-rooms .field-label{margin:10px 0 6px}
+.contact-rooms .chips{gap:6px}
+.contact-actions{display:grid;gap:8px;margin-top:16px}
+.contact-action{display:flex;align-items:center;gap:12px;width:100%;
+  min-height:48px;padding:10px 14px;text-align:left;font:inherit;
+  font-size:15px;font-weight:600;color:var(--text);cursor:pointer;
+  background:color-mix(in srgb,var(--surface) 45%,transparent);
+  border:1px solid var(--line);border-radius:var(--radius-btn)}
+.contact-action:hover{border-color:var(--muted)}
+.contact-action svg{width:20px;height:20px;flex:0 0 auto;fill:none;
+  stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.contact-action.danger{color:var(--err)}
+.contact-action.danger:hover{border-color:var(--err)}
+.contact-confirm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.contact-confirm .muted{flex:1 1 100%;font-size:13px}
+.contact-confirm button{background:none;border:1px solid var(--line);
+  color:var(--muted);border-radius:var(--radius-chip);min-height:36px;
+  padding:4px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.contact-confirm button:hover{color:var(--text)}
+.contact-confirm button.danger{color:var(--err);border-color:var(--err)}
+@media (max-width:720px){
+  .sheet{width:100vw;max-width:100vw;margin:auto 0 0;
+    border-radius:var(--radius) var(--radius) 0 0;max-height:92dvh;
+    overflow-y:auto}
+  html[data-style="wanna"] .sheet{border-radius:0}
+}
+
+/* Pengaturan AI API (Pemilik 2026-12-08 20:56, ikon 21:03):
+   satu UI di Talk, sama di Qt + APK. SEMUA aksi/field/status
+   ikon Lucide asli + label pendek, satu ukuran ikon per peran
+   (judul 20, label/tombol 17-18, meta/status/key 14-15),
+   gap sama 6-8px, rata di semua breakpoint. Token radius/
+   warna ikut tema, tanpa blur. */
+/* AI API taste pass (Pemilik 2026-12-08 21:18): satu makna satu
+   ikon, gap layout satu token 12, kartu satu struktur
+   (kepala 44 + kaki 44), aksi ikon saja 44 rata kanan,
+   label form teks polos. */
+.ai-sheet{max-height:92dvh;overflow-y:auto}
+.ai-icon{display:inline-grid;place-items:center;flex:0 0 auto;
+  width:18px;height:18px}
+.ai-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.ai-head{margin-bottom:4px}
+.ai-head-actions{display:flex;gap:12px;align-items:center}
+.ai-intro{margin:0 0 16px}
+.ai-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ai-card{min-width:0}
+.ai-card{border:1px solid var(--line);border-radius:var(--radius-s);
+  padding:12px;background:var(--grad-panel);box-shadow:var(--shadow-s)}
+.ai-card.off{opacity:.62}
+.ai-card-head{display:flex;align-items:center;gap:12px;min-height:44px}
+.ai-card-head .manage-avatar{width:44px;height:44px;flex:0 0 44px;
+  border-radius:var(--radius-tile)}
+.ai-avatar-icon{display:grid;place-items:center;
+  background:color-mix(in srgb,var(--surface) 65%,transparent);
+  border:1px solid var(--line);color:var(--accent-ink,var(--accent))}
+.ai-avatar-icon .ai-icon{width:22px;height:22px}
+.ai-card-main{flex:1;min-width:0}
+.ai-card-main b{display:block;font-size:16px;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-meta{display:block;color:var(--muted);font-size:12.5px;
+  line-height:1.45;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.ai-status{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:800;border:1px solid var(--line);
+  border-radius:var(--radius-chip);padding:4px 10px;color:var(--muted);
+  min-height:24px;white-space:nowrap}
+.ai-dot{width:7px;height:7px;border-radius:50%;background:currentColor;
+  flex:0 0 auto}
+.ai-status.online{color:var(--ok);border-color:var(--ok)}
+.ai-status.error{color:var(--err);border-color:var(--err)}
+.ai-status.quota{color:var(--warn);border-color:var(--warn)}
+.ai-card-foot{display:flex;align-items:center;gap:12px;
+  margin-top:12px;min-height:44px}
+.ai-keys{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+.ai-keys:empty{display:none}
+.ai-key{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;
+  color:var(--muted);border:1px solid var(--line);
+  border-radius:var(--radius-chip);padding:0 4px 0 10px;min-height:32px}
+.ai-key-hint{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.ai-key-status{font-weight:800;font-size:11px}
+.ai-key-status.quota{color:var(--warn)}
+.ai-key-status.error,.ai-key-status.invalid{color:var(--err)}
+.ai-key-del{display:grid;place-items:center;background:none;border:0;
+  color:var(--muted);width:26px;height:26px;padding:0;
+  border-radius:var(--radius-chip);cursor:pointer}
+.ai-key-del .ai-icon{width:13px;height:13px}
+.ai-key-del:hover{color:var(--err)}
+.ai-card-actions,.ai-form-actions{display:flex;gap:12px;
+  align-items:center;flex:0 0 auto}
+button.ai-action{display:inline-grid;place-items:center;width:44px;height:44px;
+  min-height:44px;padding:0;flex:0 0 44px;cursor:pointer}
+.ai-action .ai-icon{width:18px;height:18px}
+.ai-action>svg{width:18px;height:18px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.ai-card-actions .ai-action{background:none;border:1px solid var(--line);
+  color:var(--muted);border-radius:var(--radius-btn)}
+.ai-card-actions .ai-action:hover{color:var(--text)}
+.ai-card-actions .ai-action.danger{color:var(--err);
+  border-color:var(--err)}
+/* Aksi ambigu/baru + konfirmasi berisiko berlabel (RP-57):
+   ikon+label sebaris, tinggi sama 44 dengan ikon saja. */
+.ai-card-actions .ai-action:has(>span:not(.ai-icon)),
+.ai-form-actions .ai-action:has(>span:not(.ai-icon)){
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:auto;flex:0 0 auto;padding:0 14px;font-size:13px;font-weight:700;
+  white-space:nowrap}
+.ai-form-actions{gap:8px;flex-wrap:wrap}
+.ai-empty{border:1px dashed var(--line);border-radius:var(--radius-s);
+  padding:18px 16px;text-align:center;color:var(--muted);font-size:14px}
+.ai-form{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.ai-form h3{font-size:16px;margin:0 0 4px}
+.ai-form label{margin:12px 0 0}
+.ai-form textarea{margin-top:6px}
+/* Field rahasia tertutup default (Pemilik 2026-12-08 23:10,
+   screenshot key tampil plaintext): textarea multi-key
+   dimasker disc, token type=password. Mata = ikon universal,
+   ikon saja + tooltip/aria, tanpa label terlihat. */
+.secret-field{position:relative;display:block}
+.secret-field textarea,.secret-field input{width:100%;
+  padding-right:52px;box-sizing:border-box}
+.secret-field textarea{margin-top:6px}
+.secret-masked{-webkit-text-security:disc}
+button.secret-eye{position:absolute;right:4px;top:50%;
+  transform:translateY(-50%);display:inline-grid;place-items:center;
+  width:40px;height:40px;min-height:40px;padding:0;cursor:pointer;
+  background:none;border:none;color:var(--muted);
+  border-radius:var(--radius-btn)}
+.secret-field:has(textarea) button.secret-eye{top:6px;
+  transform:none}
+button.secret-eye:hover{color:var(--text)}
+.secret-eye .ai-icon{width:20px;height:20px}
+.ai-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.ai-grid>label{min-width:0}
+.ai-note{margin:8px 0 0}
+.ai-optional{font-weight:400}
+.ai-form .ai-keys{margin-top:8px}
+.ai-form-actions{justify-content:flex-end;margin-top:16px}
+/* X batal kiri, aksi utama kanan (Pemilik 2026-12-08 23:11). */
+.ai-form-actions #aiCancelBtn{margin-right:auto}
+.ai-msg:empty{display:none}
+.ai-msg{margin-top:12px}
+button:disabled .ai-icon{animation:ai-spin 1s linear infinite}
+@keyframes ai-spin{to{transform:rotate(360deg)}}
+@media (max-width:720px){
+  .ai-sheet{max-height:94dvh}
+  .ai-grid{grid-template-columns:minmax(0,1fr)}
+  /* Kaki kartu bertumpuk sama di semua kartu: key di atas,
+     aksi rata kanan di bawah — tinggi kartu tetap rata. */
+  .ai-card-foot{flex-direction:column;align-items:stretch;gap:8px}
+  .ai-card-actions{justify-content:flex-end}
+  .ai-card-actions .ai-action:has(>span:not(.ai-icon)){flex:1 1 auto}
+}
+
+/* Dropdown custom berikon (Pemilik 2026-12-08 22:55): select
+   native polos diganti tombol ikon+nama+chevron, daftar opsi
+   ikon+nama+centang. Satu ukuran: tombol 44, ikon tile 28,
+   opsi 44, gap 10, rata semua breakpoint/tema. */
+.dd{position:relative;display:block;margin-top:6px}
+.dd-native{position:absolute;inset:0;opacity:0;pointer-events:none;
+  width:100%;height:100%;margin:0}
+label .dd{color:var(--text);font-weight:400}
+.dd-btn{display:flex;align-items:center;gap:10px;width:100%;
+  min-height:44px;padding:7px 12px;text-align:left;cursor:pointer;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  border:1px solid var(--line);border-radius:var(--radius-btn);
+  color:var(--text);font-weight:600}
+.dd-btn:hover{border-color:var(--muted)}
+.dd.open .dd-btn{border-color:var(--accent)}
+.dd-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.dd-text{flex:1;min-width:0;display:grid;gap:1px;text-align:left}
+.dd-text .dd-label{flex:none}
+.dd-note{font-size:11.5px;font-weight:400;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-item:has(.dd-note){min-height:52px}
+.ai-model-custom{margin-top:6px}
+.dd-icon{display:inline-grid;place-items:center;flex:0 0 auto;
+  width:28px;height:28px;color:var(--muted)}
+.dd-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.dd-brand{display:inline-grid;place-items:center;flex:0 0 auto;
+  width:28px;height:28px;border-radius:var(--radius-tile);
+  overflow:hidden}
+.dd-brand img.brand-img{width:100%;height:100%;object-fit:contain;
+  padding:14%;box-sizing:border-box}
+.dd-brand.brand-avatar-groq,.dd-brand.brand-avatar-openrouter{
+  background:#fff}
+.dd-brand.brand-avatar-groq img.brand-img,
+.dd-brand.brand-avatar-openrouter img.brand-img{
+  object-fit:cover;padding:0}
+.dd-chev{width:18px;height:18px;color:var(--muted);
+  transition:transform .15s ease}
+.dd-chev svg{width:18px;height:18px}
+.dd.open .dd-chev{transform:rotate(180deg)}
+.dd-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);
+  z-index:60;display:grid;gap:2px;padding:6px;max-height:320px;
+  overflow-y:auto;background:var(--panel,var(--surface));
+  border:1px solid var(--line);border-radius:var(--radius-s);
+  box-shadow:var(--shadow-s)}
+".dd-menu[hidden]{display:none}
+.dd.up .dd-menu{top:auto;bottom:calc(100% + 6px)}
+.dd.open{z-index:70}
+/* Form AI API: menu sebaris alur, mendorong isi form ke bawah
+   (Pemilik 2026-12-09 01:24: dropdown provider membuka ke atas
+   menumpuk kartu + tombol edit/pause/hapus di atasnya).
+   Tidak ada overlay, tidak ada tabrakan stacking di sheet. */
+.ai-form .dd-menu{position:static;margin-top:6px;box-shadow:none;
+  background:var(--surface)}
+.dd-item{display:flex;align-items:center;gap:10px;width:100%;
+  min-height:44px;padding:7px 10px;text-align:left;cursor:pointer;
+  background:none;border:0;border-radius:var(--radius-btn);
+  color:var(--text);font-weight:500}
+.dd-item:hover,.dd-item:focus-visible{
+  background:color-mix(in srgb,var(--accent) 14%,transparent);
+  outline:none}
+.dd-item.selected{background:color-mix(in srgb,var(--accent) 20%,transparent);
+  font-weight:700}
+.dd-check{width:18px;height:18px;color:var(--accent-ink,var(--accent))}
+.dd-check svg{width:18px;height:18px}
+.dd-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;
+  margin:0 9px;background:var(--muted)}
+.dd-dot-online{background:var(--ok)}
+.dd-dot-working{background:var(--warn)}
+.dd-dot-waiting{background:#f59e0b}
+.dd-dot-done{background:#38bdf8}
+.dd-dot-offline{background:var(--muted)}
+/* Konteks sempit: status pemilik + jenis kartu, tombol ikut isi */
+.own-status>.own-dot{display:none} /* dot status sudah di tombol dropdown */
+.own-status .dd,.card-panel-head .dd{margin-top:0}
+.own-status .dd-btn,.card-panel-head .dd-btn{min-height:40px;
+  padding:5px 10px;width:auto}
+.own-status .dd-menu,.card-panel-head .dd-menu{min-width:200px;
+  left:auto;right:0}
+@media (max-width:720px){
+  .own-status .dd-btn{min-height:36px;padding:3px 8px;font-size:13px}
+}
+
+/* Daftar Kontak global (Pemilik 2026-12-08 23:39): semua agent
+   termasuk nonaktif/duplikat nama, satu tempat. Tombol rail sama
+   persis AI API (ikon+label; sempit ikon saja + tooltip), baris
+   sama member-row, badge duplikat berlabel (ambigu, RP-57). */
+.contacts-sheet{max-height:92dvh;overflow-y:auto}
+.contact-badge{display:inline-block;font-size:11px;font-weight:800;
+  border:1px solid var(--warn);color:var(--warn);
+  border-radius:var(--radius-chip);padding:1px 8px;margin-left:6px;
+  vertical-align:1px;white-space:nowrap}
+.contact-invite{display:grid;gap:8px;margin-top:12px;
+  border-top:1px solid var(--line);padding-top:12px}
+.contact-invite .field-label{margin:0}
+.contact-invite-row{display:flex;align-items:center;gap:10px;
+  min-height:44px}
+.contact-invite-row b{flex:1;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+.contact-invite-row .status-pill{flex:0 0 auto}
+@media (max-width:720px){
+}
+
+.invite-actions{grid-area:actions;display:flex;gap:6px;
+  align-items:center;justify-content:flex-end;flex-wrap:wrap}
+
+@media (max-width:720px){
+  .sheet{padding:18px}
+  .ai-form-actions{flex-wrap:nowrap}
+  .ai-form-actions .ai-action:has(>span:not(.ai-icon)){
+    padding:0 10px;flex:0 1 auto}
+}
+
+/* Tombol nonaktif tidak boleh kelihatan bisa diklik. */
+.contact-invite-row button:disabled,button.primary:disabled{
+  background:color-mix(in srgb,var(--surface) 45%,transparent);
+  color:var(--muted);border-color:var(--line);box-shadow:none;
+  opacity:1}
+
+/* Balasan ala Muse + composer pill plus + kontak ikon saja
+   (Pemilik 2026-12-09 01:28). Satu token kontrol composer 40px,
+   ikon 20px, gap 6px, rata sempit/tablet/desktop; radius + warna
+   ikut token tema (Wanna Talk rigid 0, gaya lain pill), tanpa blur.
+   Ikon universal tanpa label terlihat (RP-57), satu makna satu
+   ikon (RP-58): plus=lampir, kirim=send, X=batal/tutup. */
+
+/* --- kepala balasan di atas bubble --- */
+.reply-head{display:flex;flex-direction:column;gap:4px;align-items:flex-start;
+  max-width:100%;margin:0 0 5px}
+.msg-row.mine .reply-head{align-items:flex-end}
+.reply-head-label{display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:600;color:var(--muted);line-height:1.35;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply-head-label svg{width:14px;height:14px;flex:0 0 auto;fill:none;
+  stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);
+  stroke-linejoin:var(--icon-join)}
+.reply-head-label b{color:var(--text);font-weight:700}
+.reply-head .reply-quote{width:auto;max-width:min(420px,100%);
+  text-align:left;background:color-mix(in srgb,var(--surface) 62%,transparent);
+  border:1px solid var(--line);border-radius:var(--radius-chip);
+  padding:5px 12px;margin:0;color:var(--muted);opacity:1;
+  font-size:12.5px;line-height:1.45;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.reply-head .reply-quote:hover{color:var(--text);border-color:var(--muted)}
+.thread-root .reply-head{margin-top:6px}
+.thread-comment .reply-head{margin-bottom:4px}
+
+/* --- composer pill: input atas, kontrol satu baris bawah --- */
+.composer{width:min(820px,calc(100% - 40px));margin:0 auto 16px;
+  background:none;border:0;box-shadow:none;padding:0;position:relative}
+.composer-pill{background:var(--grad-panel);border:1px solid var(--line);
+  box-shadow:var(--shadow);border-radius:var(--radius);
+  padding:8px 10px 10px}
+.composer-pill:focus-within{border-color:
+  color-mix(in srgb,var(--accent) 55%,var(--line))}
+.composer-pill textarea{width:100%;flex:none;min-height:40px;
+  max-height:140px;padding:9px 8px 5px;background:transparent;
+  border:0;border-radius:0;box-shadow:none}
+.composer-pill textarea:focus{outline:none}
+.composer-row{display:flex;align-items:center;gap:6px;margin-top:4px;
+  flex-wrap:nowrap}
+.composer-row .icon-btn,.composer-row .send-btn{width:40px;height:40px;
+  flex:0 0 auto}
+.composer-row .icon-btn svg,.composer-row .send-btn svg{
+  width:20px;height:20px}
+.attach-wrap{position:relative;flex:0 0 auto}
+.attach-btn{background:transparent;border-color:transparent;
+  color:var(--muted)}
+.attach-btn:hover{color:var(--text);border-color:var(--line);
+  background:color-mix(in srgb,var(--surface) 55%,transparent)}
+.attach-btn svg{transition:transform .15s ease}
+.attach-btn[aria-expanded="true"]{color:var(--text);
+  border-color:var(--line);
+  background:color-mix(in srgb,var(--surface) 55%,transparent)}
+.attach-btn[aria-expanded="true"] svg{transform:rotate(45deg)}
+.attach-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;
+  display:grid;gap:2px;min-width:172px;padding:6px;
+  background:var(--panel,var(--surface));border:1px solid var(--line);
+  border-radius:var(--radius-s);box-shadow:var(--shadow)}
+.attach-menu button{display:flex;align-items:center;gap:10px;
+  min-height:44px;padding:8px 12px;text-align:left;cursor:pointer;
+  background:none;border:0;border-radius:var(--radius-btn);
+  color:var(--text);font-size:14px;font-weight:600}
+.attach-menu button:hover,.attach-menu button:focus-visible{
+  background:color-mix(in srgb,var(--accent) 14%,transparent);
+  outline:none}
+.attach-menu svg{width:20px;height:20px;flex:0 0 auto;fill:none;
+  stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);
+  stroke-linejoin:var(--icon-join);color:var(--muted)}
+.target-wrap{flex:0 1 auto;min-width:0}
+.target-btn{min-height:40px;height:40px;padding:5px 10px;gap:6px;
+  max-width:100%;background:transparent;border-color:transparent;
+  font-size:13px}
+.target-btn:hover{border-color:var(--line);
+  background:color-mix(in srgb,var(--surface) 55%,transparent)}
+.target-btn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.target-btn svg{width:15px;height:15px;flex:0 0 auto}
+.kind-toggle{margin-left:0;padding:2px;height:40px;align-items:stretch;
+  flex:0 0 auto}
+.kind-btn{min-height:0;padding:4px 12px;font-size:12.5px}
+.composer-row .send-btn{margin-left:auto}
+.reply-bar{display:flex;align-items:center;gap:8px;margin:2px 2px 6px;
+  padding:6px 6px 6px 12px;font-size:12.5px;color:var(--muted);
+  background:color-mix(in srgb,var(--surface) 62%,transparent);
+  border:1px solid var(--line);border-radius:var(--radius-chip)}
+.reply-bar-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.reply-bar-text b{color:var(--text)}
+.reply-cancel{display:grid;place-items:center;width:28px;height:28px;
+  flex:0 0 auto;padding:0;background:none;border:0;color:var(--muted);
+  border-radius:var(--radius-chip);cursor:pointer}
+.reply-cancel:hover{color:var(--text)}
+.reply-cancel svg{width:16px;height:16px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.composer-pill .pending-files{padding:2px 4px 6px}
+.composer-pill .card-panel{margin:2px 0 8px}
+.composer .msg{margin:8px 4px 0}
+
+/* thread composer ikut pill ringkas yang sama */
+.thread-composer{align-items:center;gap:6px;background:var(--grad-panel);
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:6px 8px}
+.thread-composer .icon-btn,.thread-composer .send-btn{
+  width:40px;height:40px;flex:0 0 auto}
+.thread-composer .icon-btn svg,.thread-composer .send-btn svg{
+  width:20px;height:20px}
+.thread-composer textarea{min-height:40px;padding:9px 6px;
+  background:transparent;border:0;border-radius:0}
+.thread-composer textarea:focus{outline:none}
+
+@media (max-width:720px){
+  .composer{width:calc(100% - 24px);margin:0 auto 12px;padding:0}
+  .composer-pill{padding:6px 8px 8px}
+  .composer-row{flex-wrap:nowrap;gap:4px}
+  .composer-row textarea{order:0;flex:none;width:100%}
+  .target-btn{padding:5px 7px;font-size:12.5px}
+  .kind-btn{padding:4px 9px;font-size:12px}
+  .reply-head .reply-quote{max-width:100%}
+}
+
+/* --- popout kontak: satu baris ikon saja rata (RP-57/58) --- */
+.contact-actions{display:flex;gap:8px;margin-top:16px;
+  justify-content:center}
+.contact-action{display:grid;place-items:center;flex:1 1 0;
+  min-width:40px;max-width:56px;width:auto;height:48px;min-height:48px;
+  padding:0;color:var(--muted)}
+.contact-action:hover{color:var(--text);border-color:var(--muted)}
+.contact-action svg{width:20px;height:20px}
+.contact-action.is-on{color:var(--ok);border-color:
+  color-mix(in srgb,var(--ok) 55%,var(--line))}
+.contact-action.danger{color:var(--err)}
+.contact-action.danger:hover{color:var(--err);border-color:var(--err)}
+
+/* Sudah dibaca (ikon avatar saja) + sedang mengetik. */
+.read-receipts{display:flex;gap:2px;justify-content:flex-end;margin-top:2px}
+.read-avatar{width:16px;height:16px;border-radius:999px;overflow:hidden;
+  display:inline-grid;place-items:center;font-size:9px;font-weight:700;
+  background:var(--surface);color:var(--muted)}
+.read-avatar img{width:100%;height:100%;object-fit:cover}
+/* 1.0.51 stage-5: bar typing TIDAK lagi di flow — dia anak .composer
+   yang mengambang di atasnya (position:absolute, bottom:calc(100%+8px)).
+   Sebelumnya dia duduk di antara timeline dan composer: tiap kali
+   agent mulai/berhenti mengetik, tinggi timeline berubah dan baris
+   pesan yang sedang dibaca lompat. Sekarang muncul/hilang tanpa
+   menggeser layout apa pun. pointer-events:none supaya tidak
+   menghalangi klik pesan di bawahnya. */
+.typing-bar{position:absolute;left:0;bottom:calc(100% + 8px);z-index:15;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none;
+  width:max-content;max-width:100%}
+.typing-bar[hidden]{display:none}
+.typing-row{display:flex;align-items:center;gap:8px}
+.typing-avatar{width:24px;height:24px;border-radius:999px;overflow:hidden;
+  display:inline-grid;place-items:center;font-size:11px;font-weight:700;
+  background:var(--surface);color:var(--muted)}
+.typing-avatar img{width:100%;height:100%;object-fit:cover}
+.typing-dots{display:inline-flex;gap:4px;align-items:center;
+  background:var(--surface);border-radius:999px;padding:8px 12px}
+.typing-dots i{width:6px;height:6px;border-radius:999px;background:var(--muted);
+  animation:typing-bounce 1.2s infinite ease-in-out}
+.typing-dots i:nth-child(2){animation-delay:.15s}
+.typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.45}
+  30%{transform:translateY(-3px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing-dots i{animation:none}}
+
+/* Dashboard aktivitas + status project (1.0.53). Token tema yang
+   sama seperti Talk — tanpa warna hardcode, tanpa backdrop-filter
+   blur (dilarang: glitch checkerboard 2026-12-08). Kolom tengah
+   grid .layout; di layar kecil jadi baris kedua (ikut .layout). */
+.dash{grid-column:2;grid-row:1;overflow-y:auto;padding:16px 18px;min-width:0;
+  display:flex;flex-direction:column;gap:18px}
+.dash-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dash-head h2{margin:0;font-size:19px}
+.dash h3{margin:0;font-size:15px}
+/* Judul section dashboard (1.0.54): Aktivitas Talk + Status Project —
+   garis pemisah di atas tiap section kecuali yang pertama. */
+.dash-sec{padding-top:16px;border-top:1px solid var(--line);font-size:17px}
+.dash-sec:first-of-type{border-top:none;padding-top:0}
+.room-item svg{width:22px;height:22px;flex:0 0 auto;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+/* 1.0.55: 5 kartu stat sebaris ala dashboard Multi Account — tile
+   ikon kiri-atas + pill kanan-atas, label kecil kapital, angka
+   besar, sub kecil. */
+.dash-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.dash-card{display:flex;flex-direction:column;gap:10px;background:var(--grad-panel);border:1px solid var(--line);
+  border-radius:var(--radius-s);padding:14px;min-width:0}
+.dash-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.dash-card-ico{flex:0 0 auto;width:40px;height:40px;display:grid;place-items:center;
+  border-radius:var(--radius-tile);background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+.dash-card-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
+.dash-pill{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--muted);
+  background:color-mix(in srgb,var(--muted) 14%,transparent);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.dash-card-body{flex:1 1 auto;min-width:0}
+.dash-card-label{display:block;color:var(--muted);font-size:11.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.08em}
+.dash-card-body b{display:block;font-size:28px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.dash-card-body small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+/* Dua kolom: sebaran pesan (kiri) + aktivitas terakhir (kanan),
+   ala panel "Sebaran status" + "Live" di dashboard Multi Account. */
+.dash-cols{display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:start}
+.dash-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.dash-dist{display:flex;flex-direction:column}
+.dash-dist-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr auto;gap:10px;
+  align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.dash-dist-row:last-child{border-bottom:none}
+.dash-dist-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dash-dist-count{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.dash-dist-count b{font-size:15px}
+.dash-dist-count small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+/* Chip filter + search Status Project (1.0.55). .chip/.chip.active
+   sudah ada — di sini cuma baris + angka jumlah di dalam chip. */
+.dash-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dash-chip-n{font-weight:700;opacity:.75}
+.dash-search{width:100%;max-width:340px;padding:9px 12px;margin-bottom:12px;
+  border:1px solid var(--line);border-radius:var(--radius-btn);
+  background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.dash-search::placeholder{color:var(--muted)}
+.dash-table-wrap{overflow-x:auto}
+.dash-table{width:100%;border-collapse:collapse;font-size:14px}
+.dash-table th,.dash-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dash-room-cell{display:flex;gap:10px;align-items:center;min-width:0}
+.dash-room-cell b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-ver{display:inline-block;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.dash-table th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.dash-badge{display:inline-block;padding:2px 10px;border-radius:var(--radius-chip);font-size:12.5px;font-weight:700;white-space:nowrap}
+.dash-badge-ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.dash-badge-work{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.dash-badge-wait{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.dash-badge-pause{background:color-mix(in srgb,var(--muted) 20%,transparent);color:var(--muted)}
+.dash-badge-sandbox{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.dash-leader{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.dash-leader li{display:grid;grid-template-columns:24px 1fr auto;gap:4px 10px;align-items:center}
+.dash-rank{width:24px;height:24px;display:grid;place-items:center;border-radius:8px;
+  background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:700;font-size:12.5px}
+/* Bar distribusi (dipakai leaderboard + sebaran pesan per ruang). */
+.dash-bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.dash-bar i{display:block;height:100%;background:var(--accent)}
+.dash-leader .dash-bar{grid-column:1/-1}
+.dash-recent{display:flex;flex-direction:column}
+.dash-recent-row{display:flex;gap:10px;align-items:baseline;min-width:0;padding:9px 0;border-bottom:1px solid var(--line)}
+.dash-recent-row:last-child{border-bottom:none}
+.dash-room-chip{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,transparent);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.dash-recent-row .dash-snip{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.dash-recent-row .dash-snip b{color:var(--text)}
+.dash-recent-row time{flex:0 0 auto;color:var(--muted);font-size:12.5px}
+@media (max-width:720px){
+  .dash{grid-column:1;grid-row:2}
+  .dash-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-cols{grid-template-columns:1fr}
+}
+
+/* Pratinjau gambar (1.0.55): lightbox + tombol Unduh. .sheet sudah
+   memberi border/radius/backdrop; di sini cuma isi dialog-nya. */
+.img-preview{width:min(680px,calc(100vw - 32px));padding:0;overflow:hidden}
+.img-preview-body{display:grid;place-items:center;background:var(--bg);max-height:72vh;overflow:auto}
+.img-preview-body img{max-width:100%;max-height:72vh;object-fit:contain;display:block}
+.img-preview-bar{display:flex;gap:10px;align-items:center;padding:12px 14px}
+.img-preview-bar .muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

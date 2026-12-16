@@ -1,0 +1,5 @@
+Launcher icon Wanna — peta grid B lama sudah tidak berlaku.
+
+Ikon launcher sekarang logo W Wanna (W hitam di kotak merah #E50914),
+source: source/icon-official-w.png (520x520, logo final Wanna).
+Tidak ada lagi pixel-art grid 24x24 seperti ikon B dulu.

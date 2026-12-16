@@ -1,0 +1,59 @@
+# Fallback Cloudflare Worker (file yang sama persis dengan Edge Function).
+#
+# Kenapa jalur ini ada: di Supabase issuer-nya ber-path
+# (https://<ref>.supabase.co/functions/v1/talk-mcp). Probe discovery
+# standar MCP untuk issuer ber-path menembak well-known di ROOT host
+# (path-insertion RFC 8414 + OIDC), dan di Supabase itu mati di
+# gateway ("No API key found") sebelum sampai ke function — Claude
+# gagal "Couldn't register with the sign-in service"
+# (mcp_registration_failed) padahal /register sehat. Di Worker,
+# issuer-nya root (workers.dev atau mcp.contoh.id), semua probe
+# standar langsung kena: /.well-known/oauth-protected-resource/mcp,
+# /.well-known/oauth-authorization-server, /authorize, /token,
+# /register.
+#
+# Dua tahap, jangan loncat:
+#
+# Tahap 1 — workers.dev (tanpa DNS, bukti discovery sembuh):
+#   npx wrangler login
+#   npx wrangler secret put SUPABASE_ANON_KEY
+#   npx wrangler secret put MCP_OAUTH_SECRET
+#   npx wrangler deploy
+#   URL connector: https://wanna-talk-mcp.<subdomain-akun>.workers.dev/mcp
+#   (subdomain akun tampil di output deploy; TALK_MCP_PUBLIC_URL
+#   sengaja tidak diset di tahap ini, base diturunkan dari request)
+#
+# Tahap 2 — custom domain mcp.contoh.id:
+#   Syarat: zone <domain-anda> AKTIF di akun Cloudflare yang sama.
+#   Custom Domain tidak bisa ditempel ke domain yang DNS-nya di luar
+#   Cloudflare; kalau zone belum di Cloudflare, pakai tahap 1 saja —
+#   jangan pindah nameserver cuma buat ini tanpa menyalin semua
+#   record situs <domain-anda> (GitHub Pages) lebih dulu.
+#   npx wrangler secret put SUPABASE_ANON_KEY --env custom
+#   npx wrangler secret put MCP_OAUTH_SECRET --env custom
+#   npx wrangler deploy --env custom
+#   URL connector: https://mcp.contoh.id/mcp
+#
+# Secret dimasukkan lewat prompt wrangler di terminal pemilik —
+# jangan pernah lewat chat. MCP_OAUTH_SECRET boleh nilai baru yang
+# beda dari Supabase (hanya membatalkan authorization code yang
+# sedang terbang, token agent tidak berubah).
+# SUPABASE_URL bukan rahasia, taruh di [vars].
+
+name = "wanna-talk-mcp"
+main = "supabase/functions/talk-mcp/index.ts"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://xxxx.supabase.co"
+
+# Tahap 2: custom domain. TALK_MCP_PUBLIC_URL mengunci issuer/resource
+# ke domain ini walau request masuk lewat hostname lain.
+[env.custom]
+workers_dev = false
+routes = [{ pattern = "mcp.contoh.id", custom_domain = true }]
+
+[env.custom.vars]
+SUPABASE_URL = "https://xxxx.supabase.co"
+TALK_MCP_PUBLIC_URL = "https://mcp.contoh.id"

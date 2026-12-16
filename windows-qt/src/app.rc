@@ -1,0 +1,7 @@
+// Ikon exe Windows: logo W resmi (hitam di merah, tanpa titik),
+// multi-ukuran 16-256 di wanna.ico (dari wanna-w.png 512).
+// ID numerik 1 (terendah): shell Windows memilih ikon aplikasi
+// dari resource ID terendah. Nama simbolik tanpa #define
+// (IDI_ICON1) berisiko jadi resource bernama yang tidak dipilih
+// Explorer/taskbar, hasilnya ikon dokumen generik.
+1 ICON "wanna.ico"

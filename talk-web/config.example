@@ -1,0 +1,5 @@
+# Contoh config bridge Wanna — salin ke ~/.config/wanna-talk/config
+# lalu isi nilainya dan chmod 600. JANGAN commit file aslinya.
+WANNA_TALK_URL=https://xxxx.supabase.co
+WANNA_TALK_ANON_KEY=<anon public key dari Project Settings > API>
+WANNA_TALK_TOKEN=<token anggota agent ini, dari web UI Tambah agent>

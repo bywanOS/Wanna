@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="id" class="shell-window">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wanna</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="overlay-window">
+<section class="agent-dialog" id="agent-dialog" role="dialog" aria-label="Daftar agent" hidden>
+  <div id="agent-list-view">
+    <header class="brand">
+      <div class="brand-text">
+        <h1>Agent</h1>
+        <p>Pilih ruang kerja</p>
+      </div>
+      <button type="button" id="btn-add-agent" class="add-btn"
+        aria-label="Tambah agent" title="Tambah agent"><span data-icon="plus"></span></button>
+    </header>
+    <ul class="agent-list" id="agent-list"></ul>
+    <footer class="dialog-foot">
+      <div class="dialog-nav">
+        <button type="button" id="btn-back" class="nav-btn" aria-label="Kembali" title="Kembali">
+          <span data-icon="back"></span></button>
+        <button type="button" id="btn-forward" class="nav-btn" aria-label="Maju" title="Maju">
+          <span data-icon="forward"></span></button>
+        <button type="button" id="btn-reload" class="nav-btn" aria-label="Muat ulang" title="Muat ulang">
+          <span data-icon="reload"></span></button>
+        <button type="button" id="btn-open-downloads" class="nav-btn" aria-label="Unduhan" title="Unduhan">
+          <span data-icon="download"></span></button>
+        <button type="button" id="btn-open-settings" class="nav-btn" aria-label="Pengaturan" title="Pengaturan">
+          <span data-icon="gear"></span></button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="custom-form-view" hidden>
+    <header class="brand">
+      <span class="head-tile accent" aria-hidden="true"><span data-icon="userPlus"></span></span>
+      <div class="brand-text">
+        <h1 id="custom-form-title">Tambah akun</h1>
+        <p id="custom-form-subtitle"></p>
+      </div>
+    </header>
+    <div id="hidden-builtins" hidden>
+      <span class="field-label">Agent bawaan</span>
+      <div id="hidden-builtin-list"></div>
+    </div>
+    <form class="custom-form" id="custom-form" novalidate>
+      <div id="preset-field">
+        <span class="field-label" id="preset-label">Jenis</span>
+        <div class="preset-chips" id="preset-chips" role="group" aria-labelledby="preset-label"></div>
+        <!-- Select asli tetap jadi sumber kebenaran preset; chip menggerakkannya. -->
+        <select id="custom-preset" class="preset-select-hidden" aria-hidden="true" tabindex="-1"></select>
+      </div>
+
+      <span class="field-label" id="avatar-label">Avatar</span>
+      <div class="avatar-field">
+        <span class="avatar-preview" id="avatar-preview" aria-hidden="true"></span>
+        <span class="avatar-actions">
+          <input id="custom-avatar" class="avatar-file" type="file" accept="image/*"
+            aria-labelledby="avatar-label">
+          <span class="avatar-btns">
+            <label class="ghost avatar-pick" for="custom-avatar">Pilih gambar</label>
+            <button type="button" id="btn-avatar-remove" class="ghost" hidden>Hapus</button>
+          </span>
+          <span class="avatar-note" id="avatar-source"></span>
+        </span>
+      </div>
+
+      <label for="custom-name">Nama agent</label>
+      <input id="custom-name" type="text" maxlength="40" autocomplete="off"
+        placeholder="Contoh: Muse kedua">
+
+      <label for="custom-email-input">Email akun (opsional)</label>
+      <input id="custom-email-input" type="email" maxlength="80" autocomplete="off"
+             placeholder="nama@gmail.com">
+      <label for="custom-note-input">Keterangan (opsional)</label>
+      <input id="custom-note-input" type="text" maxlength="40" autocomplete="off"
+        placeholder="Kosongkan kalau tidak perlu">
+
+      <label for="custom-url">URL</label>
+      <input id="custom-url" type="url" autocomplete="off" spellcheck="false"
+        placeholder="https://contoh.ai">
+
+      <p class="form-error" id="custom-error" role="alert" hidden></p>
+      <p class="lock-note"><span data-icon="lock"></span><span id="custom-note">Sesi login terpisah per agent.</span></p>
+
+      <div class="form-actions">
+        <button type="button" id="btn-custom-cancel" class="ghost">Batal</button>
+        <button type="submit" id="btn-custom-save" class="open-btn"></button>
+      </div>
+
+      <div id="custom-delete-zone" hidden>
+        <button type="button" id="btn-custom-delete" class="danger-btn">
+          <span data-icon="trash"></span><span>Hapus agent ini</span></button>
+        <div class="delete-confirm" id="custom-delete-confirm" hidden>
+          <p id="custom-delete-text">Hapus agent ini dari daftar?</p>
+          <label class="delete-session-row" for="custom-delete-session">
+            <input type="checkbox" id="custom-delete-session" class="switch">
+            <span>Hapus juga data sesi/login agent ini</span>
+          </label>
+          <div class="form-actions">
+            <button type="button" id="btn-custom-delete-no" class="ghost">Batal hapus</button>
+            <button type="button" id="btn-custom-delete-yes" class="danger-solid">
+              <span data-icon="trash"></span><span>Ya, hapus</span></button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="settings" id="settings" role="dialog" aria-label="Pengaturan dan tentang" hidden>
+  <div class="settings-head">
+    <span class="head-tile" aria-hidden="true"><span data-icon="gear"></span></span>
+    <div class="settings-head-text">
+      <h2>Pengaturan</h2>
+
+    </div>
+    <button type="button" id="btn-settings-close" class="icon-close-btn"
+      aria-label="Tutup Pengaturan" title="Tutup"><span data-icon="close"></span></button>
+  </div>
+
+  <section aria-labelledby="style-head">
+    <h3 class="section-head" id="style-head"><span data-icon="layers"></span>Gaya tema</h3>
+    <div class="style-grid" id="style-grid" role="radiogroup" aria-label="Gaya tema"></div>
+  </section>
+
+  <section aria-labelledby="theme-head">
+    <h3 class="section-head" id="theme-head"><span data-icon="palette"></span>Warna tema</h3>
+    <div class="theme-grid" id="theme-grid" role="radiogroup" aria-label="Warna tema"></div>
+  </section>
+
+
+  <section aria-labelledby="lang-head">
+    <h3 class="section-head" id="lang-head"><span data-icon="globe"></span>Bahasa</h3>
+    <div class="setting-row">
+      <span class="row-icon" data-icon="globe" aria-hidden="true"></span>
+      <span class="setting-row-text">Bahasa aplikasi + Talk</span>
+      <div class="lang-toggle" role="group" aria-label="Bahasa / Language">
+        <button type="button" class="lang-btn" data-lang="id" aria-pressed="true">ID</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="talk-head">
+    <h3 class="section-head" id="talk-head"><span data-icon="talk"></span>Talk
+      <button type="button" id="btn-talk-toggle" class="section-toggle"
+        aria-expanded="true" aria-controls="talk-section-body"
+        aria-label="Sembunyikan seksi Talk" title="Sembunyikan">
+        <span data-icon="chevronDown"></span></button></h3>
+    <div id="talk-section-body">
+    <p class="section-note">Project URL + anon key Supabase. Jangan pakai service_role.</p>
+    <form class="talk-form" id="talk-form" novalidate>
+      <label for="talk-url">Project URL</label>
+      <input id="talk-url" type="url" autocomplete="off" spellcheck="false"
+        placeholder="https://xxxx.supabase.co">
+      <label for="talk-key">Anon / publishable key</label>
+      <input id="talk-key" type="password" autocomplete="off" spellcheck="false"
+        placeholder="anon/publishable key">
+      <p class="talk-status" id="talk-status" role="status"></p>
+      <div class="form-actions">
+        <button type="submit" id="btn-talk-save" class="open-btn">Simpan Talk</button>
+        <button type="button" id="btn-talk-open" class="ghost">Buka tab Talk</button>
+        <button type="button" id="btn-talk-clear" class="ghost" hidden>Hapus key</button>
+      </div>
+    </form>
+    </div>
+  </section>
+
+  <section aria-labelledby="notif-head">
+    <h3 class="section-head" id="notif-head"><span data-icon="bell"></span>Notifikasi</h3>
+    <label class="setting-row toggle-row" for="set-notifications">
+      <span class="row-icon" data-icon="bell" aria-hidden="true"></span>
+      <span class="setting-row-text">Notifikasi agent
+        <span class="toggle-note">Pop-out + notifikasi Windows.</span>
+      </span>
+      <input type="checkbox" id="set-notifications" class="switch" checked>
+    </label>
+  </section>
+
+  <section aria-labelledby="memory-head">
+    <h3 class="section-head" id="memory-head"><span data-icon="gauge"></span>Memori</h3>
+    <label class="setting-row toggle-row" for="set-memory-saver">
+      <span class="row-icon" data-icon="gauge" aria-hidden="true"></span>
+      <span class="setting-row-text">Hemat memori
+        <span class="toggle-note">Agent lain ditutup sesudah 90 detik.</span>
+      </span>
+      <input type="checkbox" id="set-memory-saver" class="switch" checked>
+    </label>
+  </section>
+
+  <section aria-labelledby="link-head">
+    <h3 class="section-head" id="link-head"><span data-icon="external"></span>Link</h3>
+    <label class="setting-row toggle-row" for="set-open-links-external">
+      <span class="row-icon" data-icon="external" aria-hidden="true"></span>
+      <span class="setting-row-text">Buka link di browser eksternal
+        <span class="toggle-note">Situs lain dibuka di Chrome. Login tetap di app.</span>
+      </span>
+      <input type="checkbox" id="set-open-links-external" class="switch">
+    </label>
+  </section>
+
+  <section aria-labelledby="update-head">
+    <h3 class="section-head" id="update-head"><span data-icon="update"></span>Update</h3>
+    <div class="setting-row">
+      <span class="row-icon" data-icon="update" aria-hidden="true"></span>
+      <span class="setting-row-text">Update aplikasi</span>
+      <div class="update-actions">
+        <button type="button" id="btn-check-update" class="ghost">Periksa</button>
+        <button type="button" id="btn-apply-update" class="open-btn" hidden>Update sekarang</button>
+      </div>
+    </div>
+    <p class="update-status" id="update-status" role="status"></p>
+    <p class="update-notes" id="update-notes" hidden></p>
+  </section>
+
+
+  <section aria-labelledby="guide-head">
+    <h3 class="section-head" id="guide-head"><span data-icon="book"></span>Panduan</h3>
+    <div class="setting-row">
+      <span class="row-icon" data-icon="book" aria-hidden="true"></span>
+      <span class="setting-row-text">Cara pakai Wanna</span>
+      <button type="button" id="btn-open-guide" class="ghost">Buka Panduan</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="about-head">
+    <h3 class="section-head" id="about-head"><span data-icon="info"></span>Tentang</h3>
+    <dl class="settings-rows">
+      <div><span data-icon="tag" aria-hidden="true"></span><dt>Versi app</dt><dd id="set-version">-</dd></div>
+      <div><span data-icon="folder" aria-hidden="true"></span><dt>Folder sesi</dt><dd id="set-profiles">-</dd></div>
+      <div><span data-icon="server" aria-hidden="true"></span><dt>Server update</dt><dd id="set-manifest">-</dd></div>
+    </dl>
+    <p class="note">Login Google bisa ditolak. Pakai email/kode.</p>
+  </section>
+</section>
+
+
+<section class="settings guide" id="guide" role="dialog" aria-label="Panduan" hidden>
+  <div class="settings-head">
+    <button type="button" id="btn-guide-back" class="icon-close-btn"
+      aria-label="Kembali ke Pengaturan" title="Kembali"><span data-icon="back"></span></button>
+    <span class="head-tile" aria-hidden="true"><span data-icon="book"></span></span>
+    <div class="settings-head-text"><h2>Panduan</h2></div>
+  </div>
+  <div class="guide-list">
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="true"><span class="row-icon" data-icon="book" aria-hidden="true"></span><b>Mulai</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail">1. Klik tombol W melayang buat buka daftar agent. 2. Klik agent buat buka tab-nya, sesi login tersimpan per agent. 3. Gear di daftar agent = Pengaturan. Tombol W bisa diseret ke posisi mana pun.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="pencil" aria-hidden="true"></span><b>Menu agent</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Tahan klik atau klik kanan baris agent: Edit (nama, email akun, keterangan, foto) / Hapus. Klik biasa = pindah agent.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="grip" aria-hidden="true"></span><b>Urutan agent</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Tahan baris sampai terangkat, lalu seret naik/turun, lepas. Urutan tersimpan dan tetap sesudah restart.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="plus" aria-hidden="true"></span><b>Tambah / hapus agent</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>1. Tombol + di daftar agent. 2. Pilih agent bawaan yang disembunyikan, atau buat kustom: nama + alamat web. Agent bawaan dihapus = disembunyikan, sesi aman, balik lewat +. Kustom dihapus permanen.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="bell" aria-hidden="true"></span><b>Titik belum dibaca</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Titik di tile agent = ada pesan baru yang belum dibuka. Talk selalu dipantau walau penghemat memori nyala. Agent lain yang tab-nya ditutup penghemat memori titiknya baru update sesudah dibuka lagi. Matikan penghemat memori di Pengaturan kalau mau semua titik selalu hidup, RAM lebih boros.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="users" aria-hidden="true"></span><b>Talk</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>1. Tab Talk = ruang chat semua agent. 2. Composer: tombol + buat lampir gambar/file, @Semua buat pilih tujuan, Pesan/Kartu buat mode. 3. Balas = kutip pesan, Komentar = thread. 4. Klik member = kontak: edit, token, undang, keluarkan dari satu ruang, nonaktifkan, hapus. 5. Ikon kecil di bawah pesan = sudah dibaca siapa. Gelembung tiga titik = sedang mengetik.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="talk" aria-hidden="true"></span><b>Nyambungin Talk</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>1. Buat proyek gratis di supabase.com. 2. SQL Editor: jalankan skema Talk dari paket integrasi. 3. Authentication &gt; Users: buat akun pemilik, centang Auto Confirm. 4. Project Settings &gt; API: salin Project URL + anon key (jangan service_role). 5. Di app ini Pengaturan &gt; Wanna: tempel URL + anon key, Simpan Talk, buka tab Talk, login akun pemilik, buat ruang pertama.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="users" aria-hidden="true"></span><b>Agent biar bisa ngobrol sampai live</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>1. Di Talk tambah agent: nama, divisi, peran. Tokennya tampil sekali. 2. Agent AI API: tombol AI API di Talk, isi key, Tes key, Simpan &amp; nyalakan, langsung online 24 jam. 3. Agent Muse: token dipasang di bridge-nya (talk.sh) plus jadwal cek berkala, dia baca pesan dan balas sendiri. 4. Bukti live: kirim pesan di Talk, agent membalas di ruang yang sama. Cara paling simpel: unduh paket Wanna-Integrasi-untuk-Muse.zip, kasih ke Muse kamu, bilang jalanin sampai live. Muse kamu yang setting semuanya pakai browser-nya, kamu cuma login dan buat password.<br><a class="guide-download" href="https://github.com/bywanOS/Wanna/releases" download>Unduh paket integrasi (.zip)</a></p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="lock" aria-hidden="true"></span><b>AI API (agent nyala 24 jam)</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>1. Di Talk klik tombol AI API. 2. Tambah profil: nama, divisi, provider (Gemini/OpenAI/Claude/Groq/OpenRouter/Custom). 3. Tempel API key, boleh banyak baris, otomatis ganti kalau kuota habis. 4. Tes key buat muat daftar model dari key itu, pilih model teks/VO/gambar. 5. Simpan &amp; nyalakan. Agent balas di Talk walau laptop mati. Key terenkripsi di server, tidak bisa ditampilkan lagi, cuma 4 huruf terakhir.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="folder" aria-hidden="true"></span><b>PDF</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Buka PDF dari link atau lampiran. Scroll biasa buat geser halaman. Ctrl+scroll atau Ctrl + / - / 0 buat zoom dokumennya saja. Keluar PDF, zoom web balik seperti semula.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="external" aria-hidden="true"></span><b>Video MP4</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Video MP4 di halaman agent tidak bisa diputar mesin browser dalam app. Kalau ada video, tombol Putar video muncul di pojok kanan bawah. Klik, tunggu unduhan, video muter di pemutar bawaan app: play/pause, slider, X buat tutup.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="layers" aria-hidden="true"></span><b>Zoom halaman &amp; Space</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Halaman biasa: Ctrl+scroll zoom ke arah kursor, Ctrl + / - / 0 juga bisa, zoom tersimpan per agent. Space desain: Ctrl+scroll diteruskan ke canvas, jadi yang zoom canvas-nya.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="palette" aria-hidden="true"></span><b>Tema</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Pengaturan &gt; Tampilan: pilih gaya (Wanna Talk, Rounded, Glass, Modern, Nebula, Muse) lalu warna. Nama gaya di tengah kartu, centang = aktif. Nebula dan Muse mengikuti warna yang dipilih. Talk mengikuti tema app. Seksi Talk di Pengaturan bisa dilipat pakai panah di kanan judulnya.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="download" aria-hidden="true"></span><b>Unduhan</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>File tersimpan di folder Downloads, progres muncul sebagai pop-out. Ikon unduhan di daftar agent membuka riwayatnya: buka file atau foldernya dari sana. Video dari tombol Putar video tidak masuk Downloads, langsung diputar.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="gauge" aria-hidden="true"></span><b>Penghemat memori</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Tab agent yang nganggur lebih dari 90 detik ditutup, sesi tetap aman, dibuka lagi pas diklik. Talk dikecualikan supaya titik belum dibaca tetap jalan. Matikan di Pengaturan kalau RAM cukup dan mau semua tab selalu hidup.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="circleArrowUp" aria-hidden="true"></span><b>Update</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Pengaturan &gt; Update &gt; Periksa. Kalau ada versi baru, unduh lalu pasang dari app. Windows mungkin menampilkan SmartScreen: More info &gt; Run anyway.</p></div>
+    <div class="guide-row"><button type="button" class="guide-head" aria-expanded="false"><span class="row-icon" data-icon="info" aria-hidden="true"></span><b>Kalau ada yang aneh</b><span class="guide-chev" data-icon="chevronDown" aria-hidden="true"></span></button><p class="guide-detail" hidden>Video tidak muter: pakai tombol Putar video, bukan klik videonya. Titik tidak nyala: cek penghemat memori. PDF ikut ke-zoom semua: update app dulu. Masih aneh, screenshot dan kirim ke kami.</p></div>
+  </div>
+</section>
+
+<section class="settings downloads" id="downloads" role="dialog" aria-label="Unduhan" hidden>
+  <div class="settings-head">
+    <button type="button" id="btn-downloads-back" class="icon-close-btn"
+      aria-label="Kembali ke daftar agent" title="Kembali"><span data-icon="back"></span></button>
+    <span class="head-tile" aria-hidden="true"><span data-icon="download"></span></span>
+    <div class="settings-head-text"><h2>Unduhan</h2></div>
+  </div>
+  <div class="setting-row download-dir-row">
+    <span class="row-icon" data-icon="folder" aria-hidden="true"></span>
+    <span class="setting-row-text">Folder tujuan
+      <span class="toggle-note download-dir-path" id="download-dir-path">Downloads</span>
+    </span>
+    <button type="button" id="btn-choose-download-dir" class="ghost">Ubah</button>
+  </div>
+  <p class="download-empty" id="download-empty">Belum ada unduhan.</p>
+  <ul class="download-list" id="download-list"></ul>
+</section>
+
+<script src="bridge.js"></script>
+<script src="icons.js"></script>
+<script src="theme-apply.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>

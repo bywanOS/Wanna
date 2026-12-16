@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide Icons (ISC, lucide.dev) grip-vertical, titik resmi
+     set 24. Diwarnai runtime (setColorFilter). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path android:fillColor="#FFFFFF" android:pathData="M9,4 a1.6,1.6 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M15,4 a1.6,1.6 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M9,12 a1.6,1.6 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M15,12 a1.6,1.6 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M9,20 a1.6,1.6 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M15,20 a1.6,1.6 0 1,0 0.01,0 Z" />
+</vector>

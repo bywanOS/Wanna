@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Varian gaya Nebula + Muse tipis (stroke 1.5) — digenerate dari ic_action_maximize.xml (batch 2.13.45): hanya atribut stroke yang diubah, pathData Lucide resmi tidak disentuh. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M8,3 L5,3 a2,2 0,0 0,-2,2 L3,8" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M21,8 L21,5 a2,2 0,0 0,-2,-2 L16,3" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3,16 L3,19 a2,2 0,0 0,2,2 L8,21" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M16,21 L19,21 a2,2 0,0 0,2,-2 L21,16" />
+</vector>

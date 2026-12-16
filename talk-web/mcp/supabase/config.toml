@@ -1,0 +1,8 @@
+# Salin blok [functions.talk-mcp] ini ke supabase/config.toml proyek
+# Wanna kalau sudah ada; file ini contoh minimalnya.
+# verify_jwt = false WAJIB: auth-nya token agent / OAuth sendiri,
+# bukan JWT Supabase. Tanpa ini gateway menolak request Claude/
+# ChatGPT/Gemini sebelum sampai ke function.
+
+[functions.talk-mcp]
+verify_jwt = false

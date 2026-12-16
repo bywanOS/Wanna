@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.wannatalk"
+    android:versionCode="74"
+    android:versionName="2.13.48">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Mic/kamera panggilan & voice note semua agent; diminta saat dipakai. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <application
+        android:name=".MainActivity$AgentApplication"
+        android:label="Wanna"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.WannaTalk"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:extractNativeLibs="false">
+        <activity
+            android:name=".MainActivity"
+            android:process=":wanna"
+            android:launchMode="singleTask"
+            android:exported="true"
+            android:configChanges="orientation|keyboardHidden|screenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".MainActivity$MuseActivity"
+            android:process=":wanna"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$ClaudeActivity"
+            android:process=":claude"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$ChatgptActivity"
+            android:process=":chatgpt"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$CrosswalkActivity"
+            android:process=":crosswalk"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$GeminiActivity"
+            android:process=":gemini"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$WhatsappActivity"
+            android:process=":whatsapp"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$TalkActivity"
+            android:process=":talk"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom0Activity"
+            android:process=":custom0"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom1Activity"
+            android:process=":custom1"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom2Activity"
+            android:process=":custom2"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom3Activity"
+            android:process=":custom3"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom4Activity"
+            android:process=":custom4"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom5Activity"
+            android:process=":custom5"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom6Activity"
+            android:process=":custom6"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom7Activity"
+            android:process=":custom7"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom8Activity"
+            android:process=":custom8"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom9Activity"
+            android:process=":custom9"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom10Activity"
+            android:process=":custom10"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <activity
+            android:name=".MainActivity$Custom11Activity"
+            android:process=":custom11"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize" />
+        <receiver
+            android:name=".MainActivity$RestartReceiver"
+            android:process=":wanna"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="id.wannatalk.RESTART_CUSTOM" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name=".MainActivity$UpdateProvider"
+            android:authorities="id.wannatalk.updateprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

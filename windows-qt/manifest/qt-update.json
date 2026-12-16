@@ -1,0 +1,7 @@
+{
+  "channel": "qt",
+  "version": "1.0.55",
+  "installer_url": "https://github.com/bywanOS/Wanna/releases/download/qt-v1.0.55/Wanna-Setup-1.0.55.exe",
+  "sha256": "",
+  "notes": "Wanna Qt 1.0.55."
+}
