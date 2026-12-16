@@ -1,0 +1,169 @@
+name: Wanna Qt Windows
+
+# Build Qt 6 WebEngine di runner Windows. File workflow ini TIDAK bisa
+# didorong lewat GitHub connector (tidak ada izin workflows) — pasang
+# manual lewat Chrome ke .github/workflows/ di repo bywanOS/Wanna,
+# sesudah folder windows-qt/ ada di repo.
+# Hasil: artifact installer + laporan ukuran deploy/installer.
+# Tidak publish release / tidak menyentuh manifest update.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6 (open source, WebEngine)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtwebengine qtwebchannel qtpositioning qtmultimedia
+          cache: true
+
+      - name: Configure + build (MSVC Release)
+        shell: pwsh
+        run: |
+          # windows-latest tidak lagi selalu berisi VS 2022 (17);
+          # pilih generator CMake sesuai Visual Studio yang terpasang.
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsVersion = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationVersion
+          if (-not $vsVersion) { throw "No Visual Studio with C++ tools found" }
+          $vsMajor = [int]($vsVersion.Split('.')[0])
+          $generator = switch ($vsMajor) {
+            17 { 'Visual Studio 17 2022' }
+            18 { 'Visual Studio 18 2026' }
+            default { throw "Unsupported Visual Studio major version $vsMajor ($vsVersion)" }
+          }
+          Write-Host "Visual Studio $vsVersion -> CMake generator '$generator'"
+          cmake -S windows-qt -B build-qt -G $generator -A x64 `
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
+          cmake --build build-qt --config Release --parallel
+
+      - name: Deploy (windeployqt, dynamic linking)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force windows-qt/deploy | Out-Null
+          Copy-Item "build-qt/Release/Wanna.exe" windows-qt/deploy/
+          Copy-Item -Recurse windows-qt/frontend windows-qt/deploy/frontend
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" `
+            --release --no-translations --no-opengl-sw `
+            "windows-qt/deploy/Wanna.exe"
+          # Lisensi Qt/Chromium ikut dibundel (kewajiban LGPL).
+          Copy-Item "$env:QT_ROOT_DIR/LICENSES/*" windows-qt/deploy/ -ErrorAction SilentlyContinue
+          $size = (Get-ChildItem windows-qt/deploy -Recurse | Measure-Object Length -Sum).Sum
+          "Deploy folder: $([math]::Round($size/1MB,1)) MB" | Tee-Object size-report.txt
+          Get-ChildItem windows-qt/deploy -Recurse -File |
+            Sort-Object Length -Descending | Select-Object -First 15 `
+            @{n='MB';e={[math]::Round($_.Length/1MB,2)}}, FullName |
+            Format-Table | Out-String | Tee-Object -Append size-report.txt
+
+      - name: Ikon exe = logo W (ekstrak + cek piksel, bukan cuma lebar)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $exe = (Resolve-Path "windows-qt/deploy/Wanna.exe").Path
+          $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          if (-not $ico) { throw "Ikon exe kosong" }
+          $bmp = $ico.ToBitmap()
+          $bmp.Save("$PWD\wanna-exe-icon.png",
+            [System.Drawing.Imaging.ImageFormat]::Png)
+          # Logo W: latar merah (229,9,20) mayoritas + glyph hitam.
+          # Ikon dokumen generik Windows dominan putih/abu/biru,
+          # jadi fraksi merah rendah = FAIL walau lebarnya besar.
+          $red = 0; $black = 0; $total = 0
+          for ($x = 0; $x -lt $bmp.Width; $x++) {
+            for ($y = 0; $y -lt $bmp.Height; $y++) {
+              $c = $bmp.GetPixel($x, $y); $total++
+              if ($c.R -gt 180 -and $c.G -lt 80 -and $c.B -lt 80) { $red++ }
+              if ($c.R -lt 40 -and $c.G -lt 40 -and $c.B -lt 40) { $black++ }
+            }
+          }
+          $redPct = [math]::Round(100 * $red / $total, 1)
+          $blackPct = [math]::Round(100 * $black / $total, 1)
+          "Ikon exe $($bmp.Width)x$($bmp.Height): merah $redPct%, hitam $blackPct%" |
+            Tee-Object -Append size-report.txt
+          if ($redPct -lt 40 -or $blackPct -lt 3) {
+            throw "Ikon exe bukan logo W (generik?): merah $redPct%, hitam $blackPct%"
+          }
+
+      - name: Smoke test (app jalan 15 detik)
+        shell: pwsh
+        run: |
+          $p = Start-Process "windows-qt/deploy/Wanna.exe" -PassThru
+          Start-Sleep 15
+          if ($p.HasExited) { throw "App keluar sendiri, exit $($p.ExitCode)" }
+          $ram = Get-Process | Where-Object { $_.ProcessName -like '*WebEngine*' -or $_.Id -eq $p.Id } |
+            Select-Object ProcessName, Id, @{n='RAM_MB';e={[math]::Round($_.WorkingSet64/1MB)}}
+          "Smoke RAM (15 detik):" | Tee-Object -Append size-report.txt
+          $ram | Format-Table | Out-String | Tee-Object -Append size-report.txt
+          "RAM total: $(($ram | Measure-Object RAM_MB -Sum).Sum) MB" | Tee-Object -Append size-report.txt
+          Stop-Process -Id $p.Id -Force
+
+      - name: Installer NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          & "C:\Program Files (x86)\NSIS\makensis.exe" windows-qt/installer/wanna.nsi
+          $inst = Get-Item windows-qt/installer/Wanna-Setup-1.0.55.exe
+          "Installer: $([math]::Round($inst.Length/1MB,1)) MB" | Tee-Object -Append size-report.txt
+          (Get-FileHash $inst.FullName -Algorithm SHA256).Hash | Tee-Object -Append size-report.txt
+
+      - name: Test install diam /S + uninstall (data tetap)
+        shell: pwsh
+        run: |
+          $data = "$env:APPDATA\id.wannatalk"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          '{"penanda":true}' | Set-Content "$data\state.json"
+          # Start-Process -Wait ikut menunggu proses turunan; installer /S
+          # membuka app lagi, jadi tunggu proses installer-nya saja.
+          $instProc = Start-Process windows-qt/installer/Wanna-Setup-1.0.55.exe -ArgumentList '/S' -PassThru
+          $instProc.WaitForExit()
+          $exe = "$env:LOCALAPPDATA\Programs\Wanna\Wanna.exe"
+          if (-not (Test-Path $exe)) { throw "Exe tidak terpasang di $exe" }
+          Start-Sleep 10
+          Get-Process "Wanna" -ErrorAction Stop | Stop-Process -Force
+          Start-Process "$env:LOCALAPPDATA\Programs\Wanna\uninstall.exe" -ArgumentList '/S' -Wait
+          if (-not (Test-Path "$data\state.json")) { throw "Data pengguna ikut terhapus" }
+          "Install/uninstall /S OK, data tetap" | Tee-Object -Append size-report.txt
+
+      - name: Screenshot jendela asli build terinstall (anti-blank)
+        shell: pwsh
+        run: |
+          $instProc = Start-Process windows-qt/installer/Wanna-Setup-1.0.55.exe -ArgumentList '/S' -PassThru
+          $instProc.WaitForExit()
+          $exe = "$env:LOCALAPPDATA\Programs\Wanna\Wanna.exe"
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 20
+          $kids = Get-Process QtWebEngineProcess -ErrorAction SilentlyContinue
+          "QtWebEngineProcess: $($kids.Count)" | Tee-Object -Append size-report.txt
+          if (-not $kids) { throw "Tidak ada QtWebEngineProcess — renderer gagal spawn" }
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$PWD\wanna-qt-window.png")
+          # Anti-blank: hitung warna unik sampel; jendela kosong = ~1 warna.
+          $colors = @{}
+          for ($x=0; $x -lt $b.Width; $x+=40) { for ($y=0; $y -lt $b.Height; $y+=40) {
+            $colors[$bmp.GetPixel($x,$y).ToArgb()] = 1 } }
+          "Warna unik sampel screenshot: $($colors.Count)" | Tee-Object -Append size-report.txt
+          if ($colors.Count -lt 8) { throw "Screenshot nyaris seragam — jendela kosong" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wanna-qt-windows
+          path: |
+            windows-qt/installer/Wanna-Setup-1.0.55.exe
+            size-report.txt
+            wanna-qt-window.png
+            wanna-exe-icon.png
