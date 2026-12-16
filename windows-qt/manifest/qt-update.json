@@ -2,6 +2,6 @@
   "channel": "qt",
   "version": "1.0.55",
   "installer_url": "https://github.com/bywanOS/Wanna/releases/download/qt-v1.0.55/Wanna-Setup-1.0.55.exe",
-  "sha256": "",
+  "sha256": "74BF5236EAA85B0EA94899C807A5B21F8ADDCED0F491F04296A29C6B30636F02",
   "notes": "Wanna Qt 1.0.55."
 }
