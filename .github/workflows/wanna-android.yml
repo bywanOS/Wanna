@@ -43,6 +43,13 @@ jobs:
 
       - name: Install Android SDK (platform 34 + build-tools 34.0.0)
         uses: android-actions/setup-android@v3
+        with:
+          # setup-android v3 defaults to installing the obsolete `tools`
+          # package, which Google removed from the SDK repo — sdkmanager
+          # exits 1 ("Failed to find package 'tools'") before any build
+          # step runs. packages: '' turns that default install off; the
+          # next step installs platforms;android-34 + build-tools 34.0.0.
+          packages: ''
       - name: Install SDK packages
         run: |
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
