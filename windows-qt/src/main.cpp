@@ -200,16 +200,16 @@ static bool autoAvatarAllowed(const Account &a) {
 // full-bleed. Aset dari resource frontend tertanam.
 static QString brandAvatarDataUrl(const Account &a) {
     static const QMap<QString, QString> files = {
-        {"muse", "muse-icon-400x400.png"},
-        {"gemini", "gemini-icon-512x512.png"},
-        {"grok", "grok-icon-512x512.png"}};
+        {"muse", "muse-icon-400x400.svg"},
+        {"gemini", "gemini-icon-512x512.svg"},
+        {"grok", "grok-icon-512x512.svg"}};
     auto it = files.find(a.service);
     if (it == files.end()) return QString();
     QFile f(":/frontend/assets/brand/" + it.value());
     if (!f.open(QIODevice::ReadOnly)) return QString();
     QByteArray bytes = f.readAll();
     if (bytes.isEmpty() || bytes.size() > 300000) return QString();
-    return "data:image/png;base64," + bytes.toBase64();
+    return "data:image/svg+xml;base64," + bytes.toBase64();
 }
 
 // ---------- penyaji file frontend lokal (wanna://app/...) ----------

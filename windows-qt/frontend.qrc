@@ -16,8 +16,8 @@
     <file>frontend/assets/brand/chatgpt-favicon.svg</file>
     <file>frontend/assets/brand/claude-favicon.svg</file>
     <file>frontend/assets/brand/crosswalk-logo.svg</file>
-    <file>frontend/assets/brand/gemini-icon-512x512.png</file>
-    <file>frontend/assets/brand/grok-icon-512x512.png</file>
+    <file>frontend/assets/brand/gemini-icon-512x512.svg</file>
+    <file>frontend/assets/brand/grok-icon-512x512.svg</file>
     <file>frontend/assets/brand/perplexity-favicon.svg</file>
     <file>frontend/assets/brand/whatsapp-maskable-512x512.svg</file>
     <file>frontend/talk/app.js</file>
@@ -27,17 +27,17 @@
     <file>frontend/talk/theme-boot.js</file>
     <file>frontend/assets/brand/wanna-w-glyph.png</file>
     <file>frontend/assets/brand/wanna-w.png</file>
-    <file>frontend/assets/brand/muse-icon-400x400.png</file>
+    <file>frontend/assets/brand/muse-icon-400x400.svg</file>
     <file>frontend/talk/wanna-w.png</file>
-    <file>frontend/talk/brand-chatgpt.png</file>
-    <file>frontend/talk/brand-claude.png</file>
-    <file>frontend/talk/brand-crosswalk.png</file>
-    <file>frontend/talk/brand-gemini.png</file>
-    <file>frontend/talk/brand-grok.png</file>
-    <file>frontend/talk/brand-groq.png</file>
-    <file>frontend/talk/brand-openrouter.png</file>
-    <file>frontend/talk/brand-muse.png</file>
-    <file>frontend/talk/brand-perplexity.png</file>
-    <file>frontend/talk/brand-whatsapp.png</file>
+    <file>frontend/talk/brand-chatgpt.svg</file>
+    <file>frontend/talk/brand-claude.svg</file>
+    <file>frontend/talk/brand-crosswalk.svg</file>
+    <file>frontend/talk/brand-gemini.svg</file>
+    <file>frontend/talk/brand-grok.svg</file>
+    <file>frontend/talk/brand-groq.svg</file>
+    <file>frontend/talk/brand-openrouter.svg</file>
+    <file>frontend/talk/brand-muse.svg</file>
+    <file>frontend/talk/brand-perplexity.svg</file>
+    <file>frontend/talk/brand-whatsapp.svg</file>
   </qresource>
 </RCC>

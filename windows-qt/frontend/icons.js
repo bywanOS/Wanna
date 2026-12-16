@@ -93,12 +93,11 @@
   // Claude claude.ai/favicon.svg; ChatGPT
   // chatgpt.com/unauth-mweb/images/favicon.svg (menyesuaikan
   // prefers-color-scheme sendiri; color-scheme shell disetel
-  // theme-apply.js mengikuti terang/gelap tema); Gemini ikon
-  // manifest 512 dari gstatic; WhatsApp maskable 512 dari
+  // theme-apply.js mengikuti terang/gelap tema); WhatsApp maskable 512 dari
   // static.whatsapp.net; Crosswalk crosswalk.to/logo.svg;
-  // Perplexity perplexity.ai/favicon.svg; Grok
-  // grok.com/icon-512x512.png; Muse muse-icon-400x400.png
-  // (ACC 2026-12-07). Path relatif ke dokumen shell --
+  // Perplexity perplexity.ai/favicon.svg; Gemini, Grok,
+  // Muse SVG library Lobe Icons (warna brand dibakar,
+  // ganti PNG 2026-12-16). Path relatif ke dokumen shell --
   // semua halaman shell (overlay/popout/button/index) ada di
   // src/, jadi assets/brand/... selalu ketemu, termasuk di
   // frontendDist Tauri.
@@ -106,14 +105,14 @@
     // Talk memakai ikon app Wanna sendiri (W resmi, sama
     // dengan ikon installer/APK), bukan gelembung chat gambar.
     talk: 'assets/brand/wanna-w.png',
-    muse: 'assets/brand/muse-icon-400x400.png',
+    muse: 'assets/brand/muse-icon-400x400.svg',
     claude: 'assets/brand/claude-favicon.svg',
     chatgpt: 'assets/brand/chatgpt-favicon.svg',
-    gemini: 'assets/brand/gemini-icon-512x512.png',
+    gemini: 'assets/brand/gemini-icon-512x512.svg',
     whatsapp: 'assets/brand/whatsapp-maskable-512x512.svg',
     crosswalk: 'assets/brand/crosswalk-logo.svg',
     perplexity: 'assets/brand/perplexity-favicon.svg',
-    grok: 'assets/brand/grok-icon-512x512.png',
+    grok: 'assets/brand/grok-icon-512x512.svg',
   };
 
   let gradSeq = 0;

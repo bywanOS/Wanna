@@ -405,8 +405,8 @@ function myMember() {
 function normName(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
-// Ikon brand resmi nempel di folder Talk (brand-*.png, 128px,
-// sumber drawable brand APK/icon-library). Dipakai HANYA kalau
+// Ikon brand resmi nempel di folder Talk (brand-*.svg,
+// path library Lobe Icons / Simple Icons, warna brand dibakar). Dipakai HANYA kalau
 // avatar_url kosong/gagal muat: foto asli member selalu menang.
 // Agent yang pakai Muse tanpa brand sendiri = ikon Muse, fallback terakhir.
 const BRAND_AVATARS = {
@@ -456,7 +456,7 @@ function avatarFor(name, cls, url, kind) {
       a.style.background = "";
       const img = document.createElement("img");
       img.className = "brand-img brand-" + brand;
-      img.src = "brand-" + brand + ".png";
+      img.src = "brand-" + brand + ".svg";
       img.alt = ""; img.loading = "lazy"; img.draggable = false;
       img.onerror = () => {
         img.remove();
@@ -2709,7 +2709,7 @@ function aiAvatar(a) {
     tile.setAttribute("aria-hidden", "true");
     const img = document.createElement("img");
     img.className = "brand-img brand-" + name;
-    img.src = "brand-" + name + ".png";
+    img.src = "brand-" + name + ".svg";
     img.alt = ""; img.loading = "lazy"; img.draggable = false;
     tile.append(img);
     return tile;
@@ -2856,7 +2856,7 @@ function ddBrandTile(brand) {
   tile.setAttribute("aria-hidden", "true");
   const img = document.createElement("img");
   img.className = "brand-img brand-" + brand;
-  img.src = "brand-" + brand + ".png";
+  img.src = "brand-" + brand + ".svg";
   img.alt = ""; img.loading = "lazy"; img.draggable = false;
   tile.append(img);
   return tile;
