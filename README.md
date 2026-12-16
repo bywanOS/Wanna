@@ -9,7 +9,7 @@ Ini adalah copy dari aplikasi aslinya, disiapkan sebagai repo baru
 di tempatnya, belum diapa-apain, dan copy ini **belum di-install** di mana pun.
 
 > **Catatan kebersihan:** copy ini dibangun FRESH 2026-12-16 dari sumber
-> terkini (Qt 1.0.38, Android 2.13.48, Talk terkini), BUKAN dari
+> terkini (Qt 1.0.38, Android 0.13.48, Talk terkini), BUKAN dari
 > copy lama 2026-12-13. Copy lama diarsipkan utuh di
 > `~/workspace/wanna-talk/repo-backup-2026-12-16/` (202 file).
 > Copy ini TIDAK mengandung profil agent pribadi pemilik aslinya
@@ -23,7 +23,7 @@ di tempatnya, belum diapa-apain, dan copy ini **belum di-install** di mana pun.
 | Folder | Asal | Keterangan |
 |---|---|---|
 | `windows-qt/` | Qt 1.0.38 | Windows (Qt 6 WebEngine). |
-| `android/` | Android 2.13.48 | APK tablet. |
+| `android/` | Android 0.13.48 | APK tablet. |
 | `talk-web/` | Talk | Web UI + skema Supabase + bridge `talk.sh`. Tab Grup/Talk di dalam app. |
 | `brand/` | baru | Logo W Wanna (SVG + PNG, termasuk versi transparan). |
 

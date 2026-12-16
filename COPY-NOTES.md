@@ -6,6 +6,22 @@ Tidak ada yang di-install, tidak ada yang diubah di sumber aslinya.
 Copy lama diarsipkan utuh di `~/workspace/wanna-talk/repo-backup-2026-12-16/`
 (202 file, tidak disentuh).
 
+## Versi Android: 2.13.48 → 0.13.48 (2026-12-17)
+
+Keputusan Mr Wan: rilis publik Wanna Android mulai dari **0.13.48**
+(versionCode tetap **74**, package `id.wannatalk`). Yang diganti:
+`AndroidManifest.xml` (versionName), `MainActivity.java`
+(`CURRENT_VERSION`), `android/update.json` (`apk_version`),
+`android/build.sh` (nama file APK), `.github/workflows/wanna-android.yml`
+(nama file + cek badging), `README.md`, `android/README.md`.
+Baris-baris "2.13.48" yang tersisa di dokumen ini adalah catatan
+sejarah waktu copy (2026-12-16), bukan versi sekarang.
+Alasan: Wanna package-nya `id.wannatalk`, beda dari Bywan Agent
+(`id.bywan.agent`), jadi Wanna tidak bisa update in-app dari Bywan
+Agent 2.13.48 yang terpasang di tablet — ke-install sebagai aplikasi
+baru. Kunci debug lama (CN=Bywan Agent Debug) tetap dipakai supaya
+rilis Wanna berikutnya bisa update in-app dari Wanna yang terpasang.
+
 ## Yang di-copy (278 file — sesudah rename + scrub)
 
 - `windows-qt/` — Qt 1.0.55 (di-sync dari tag `qt-v1.0.55` GitHub

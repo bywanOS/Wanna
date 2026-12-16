@@ -15,11 +15,11 @@ Avatar juga terdeteksi otomatis dari halaman agent itu sendiri
   menimpa otomatis, menghapus manual kembali ke otomatis.
 Pindah agent lewat tombol ikon melayang kiri atas (bisa digeser, posisinya diingat);
 Pengaturan dan Muat ulang ada di footer popup daftar agent.
-Versi APK 2.13.48, terpisah dari versi Windows.
+Versi APK 0.13.48, terpisah dari versi Windows.
 
 ## Install di MatePad
 
-1. Download `Wanna-2.13.48.apk` ke MatePad, atau update dari dalam
+1. Download `Wanna-0.13.48.apk` ke MatePad, atau update dari dalam
    app (popup agent > Pengaturan > Periksa update) bila sudah 1.3.0.
 2. Buka file-nya, izinkan "Install aplikasi tidak dikenal" bila diminta.
 3. Ketuk tombol ikon kiri atas, pilih agent, login email/kode sekali
