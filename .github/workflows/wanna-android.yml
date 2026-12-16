@@ -75,7 +75,7 @@ jobs:
           cd build
           zip -q unsigned.apk -j dex/classes.dex
           "$BT/zipalign" -f 4 unsigned.apk aligned.apk
-          "APK aligned, siap sign" | tee ../size-report-android.txt
+          echo "APK aligned, siap sign" | tee ../size-report-android.txt
 
       - name: Sign APK (kunci lama kalau ada, kunci baru kalau belum)
         shell: bash
