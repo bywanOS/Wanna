@@ -1,6 +1,6 @@
 name: Wanna Android
 
-# Build APK 0.13.48 di runner Ubuntu, tanpa Gradle — jalurnya sama persis
+# Build APK 0.13.49 di runner Ubuntu, tanpa Gradle — jalurnya sama persis
 # dengan android/build.sh (javac + d8 + aapt2 + zipalign + apksigner).
 # File workflow ini TIDAK bisa didorong lewat GitHub connector (tidak ada
 # izin workflows) — pasang manual lewat Chrome ke .github/workflows/ di
@@ -90,29 +90,29 @@ jobs:
             keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
               -alias wanna-debug -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Wanna Debug,O=Wanna,C=ID" >/dev/null 2>&1
-            echo "PERINGATAN: secret ANDROID_DEBUG_KEYSTORE_B64 kosong, kunci debug baru di-generate — APK ini fresh install saja, tidak bisa update in-app dari 0.13.48" | tee -a ../size-report-android.txt
+            echo "PERINGATAN: secret ANDROID_DEBUG_KEYSTORE_B64 kosong, kunci debug baru di-generate — APK ini fresh install saja, tidak bisa update in-app dari 0.13.49" | tee -a ../size-report-android.txt
           fi
           "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
-            --out ../Wanna-0.13.48.apk aligned.apk
-          "$BT/apksigner" verify --verbose ../Wanna-0.13.48.apk | tee -a ../size-report-android.txt
+            --out ../Wanna-0.13.49.apk aligned.apk
+          "$BT/apksigner" verify --verbose ../Wanna-0.13.49.apk | tee -a ../size-report-android.txt
 
-      - name: Cek APK = Wanna 0.13.48 (badging + ukuran + SHA)
+      - name: Cek APK = Wanna 0.13.49 (badging + ukuran + SHA)
         shell: bash
         run: |
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/34.0.0"
           cd android
-          BADGING="$("$BT/aapt2" dump badging Wanna-0.13.48.apk)"
+          BADGING="$("$BT/aapt2" dump badging Wanna-0.13.49.apk)"
           echo "$BADGING" | sed -n '1,8p' | tee -a size-report-android.txt
-          echo "$BADGING" | grep -q "name='id.wannatalk' versionCode='74' versionName='0.13.48'" \
-            || { echo "Badging bukan Wanna 0.13.48!"; exit 1; }
-          APK_SIZE=$(stat -c%s Wanna-0.13.48.apk)
+          echo "$BADGING" | grep -q "name='id.wannatalk' versionCode='75' versionName='0.13.49'" \
+            || { echo "Badging bukan Wanna 0.13.49!"; exit 1; }
+          APK_SIZE=$(stat -c%s Wanna-0.13.49.apk)
           echo "APK: $(python3 -c "print(round($APK_SIZE/1048576,1))") MB ($APK_SIZE byte)" | tee -a size-report-android.txt
-          sha256sum Wanna-0.13.48.apk | tee -a size-report-android.txt
+          sha256sum Wanna-0.13.49.apk | tee -a size-report-android.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: wanna-android
           path: |
-            android/Wanna-0.13.48.apk
+            android/Wanna-0.13.49.apk
             android/size-report-android.txt
