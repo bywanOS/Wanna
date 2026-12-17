@@ -9,7 +9,7 @@
 Unicode True
 RequestExecutionLevel user
 Name "Wanna"
-OutFile "Wanna-Setup-1.0.55.exe"
+OutFile "Wanna-Setup-1.0.56.exe"
 InstallDir "$LOCALAPPDATA\Programs\Wanna"
 SetCompressor /SOLID lzma
 
@@ -40,7 +40,7 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Wanna" \
     "UninstallString" "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Wanna" \
-    "DisplayVersion" "1.0.55"
+    "DisplayVersion" "1.0.56"
   ; Segarkan cache ikon shell: exe di path yang sama bisa tetap
   ; tampil ikon generik lama di Explorer/taskbar/shortcut.
   ; SHCNE_ASSOCCHANGED (0x08000000) + SHCNF_IDLIST (0).

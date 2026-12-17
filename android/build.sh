@@ -32,7 +32,7 @@ if [ ! -f "$KS" ]; then
     -alias wanna-debug -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Wanna Debug,O=Wanna,C=ID" >/dev/null 2>&1
 fi
-DEST="$HOME/workspace/goals/muse-bridge-wanna-dan-muse-satunya/files/Wanna-0.13.48.apk"
+DEST="$HOME/workspace/goals/muse-bridge-wanna-dan-muse-satunya/files/Wanna-0.13.49.apk"
 mkdir -p "$(dirname "$DEST")"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
   --out "$DEST" aligned.apk
