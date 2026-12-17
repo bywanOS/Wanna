@@ -153,6 +153,14 @@
         <!-- 1.0.51: deskripsi ruang (hidden kalau kosong). -->
         <p id="roomDesc" class="room-desc" hidden></p>
       </div>
+      <!-- Dev room (§§1–6): tab Chat/Timeline + avatar tim Dev.
+           Hidden kalau bukan ruang Dev (renderDevHeader). -->
+      <div id="devTabs" class="dev-tabs" hidden>
+        <span id="devAvatars" class="dev-avatars" aria-hidden="true"></span>
+        <button id="devTabChat" class="dev-tab active" type="button">Chat</button>
+        <button id="devTabTimeline" class="dev-tab" type="button">Timeline</button>
+        <button id="devTabArtifact" class="dev-tab" type="button">Artifact</button>
+      </div>
       <div class="chat-tools">
         <input id="searchInput" type="search" placeholder="Cari pesan" aria-label="Cari pesan" hidden>
         <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="Cari pesan" title="Cari pesan">
@@ -171,6 +179,12 @@
     </div>
 
     <div id="timeline" class="timeline" aria-live="polite"></div>
+    <!-- Dev room (§§1–6): tab Timeline — daftar event ringkas
+         (tugas/diff/terminal/sistem) di atas pesan yang sama. -->
+    <div id="devTimeline" class="dev-timeline" aria-live="polite" hidden></div>
+    <!-- Dev room (§8): panel Artifact — daftar artifact, isi + versi,
+         preview, rollback. Hidden kalau bukan tab Artifact. -->
+    <div id="artifactPanel" class="dev-artifact-panel" aria-live="polite" hidden></div>
     <button id="newMsgPill" class="new-msg-pill" type="button" hidden>Pesan baru ↓</button>
 
     <!-- Composer pill (Pemilik 2026-12-09): input di atas, satu baris
@@ -248,6 +262,17 @@
             </button>
             <div id="targetMenu" class="target-menu" role="listbox"
               aria-label="Kirim ke siapa" hidden></div>
+          </div>
+          <!-- Dev room (§§1–6): Template tugas — hidden kalau bukan
+               ruang Dev (applyDevComposer). -->
+          <div class="template-wrap">
+            <button id="templateBtn" class="target-btn" type="button"
+              aria-haspopup="listbox" aria-expanded="false"
+              aria-label="Template tugas" title="Template tugas" hidden>
+              <b>Template</b>
+            </button>
+            <div id="templateMenu" class="target-menu" role="listbox"
+              aria-label="Template tugas" hidden></div>
           </div>
           <div class="kind-toggle" role="group" aria-label="Jenis pesan">
             <button id="kindMessageBtn" class="kind-btn active" type="button" aria-pressed="true">Pesan</button>
@@ -592,6 +617,25 @@
   <label>Nama ruang
     <input id="newRoomName" type="text" placeholder="Nama ruang baru" maxlength="80">
   </label>
+  <!-- Dev room (§§1–6): jenis ruang + isian proyek (nama + repo wajib,
+       path lokal opsional — cuma label, bukan dibaca Talk). -->
+  <label>Jenis ruang
+    <select id="newRoomKind" aria-label="Jenis ruang">
+      <option value="chat">Chat — ruang biasa</option>
+      <option value="dev">Dev — ruang kerja kode</option>
+    </select>
+  </label>
+  <div id="devProjectFields" hidden>
+    <label>Nama proyek
+      <input id="newProjectName" type="text" placeholder="mis. Oasis" maxlength="80">
+    </label>
+    <label>URL repo GitHub
+      <input id="newProjectRepo" type="url" placeholder="https://github.com/bywanOS/Oasis">
+    </label>
+    <label>Path lokal di laptop (opsional)
+      <input id="newProjectPath" type="text" placeholder="mis. D:\Oasis">
+    </label>
+  </div>
   <button id="createRoomBtn" class="primary big" type="button">Buat ruang</button>
   <p id="roomDialogMsg" class="msg" role="alert"></p>
 </dialog>

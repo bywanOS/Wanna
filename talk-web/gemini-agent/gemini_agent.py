@@ -228,12 +228,17 @@ class Talk:
         except Exception:
             pass  # presence jangan menggagalkan balasan
 
-    def post(self, body, room_id=None, reply_to=None, attachments=None):
+    def post(self, body, room_id=None, reply_to=None, attachments=None,
+             card=None):
         # p_attachments/p_room_id selalu ada: payload polos ambigu
         # lawan overload lama talk_post(text,text,text,bigint) -> 300.
+        # card -> p_card (talk_post v2 meneruskannya apa adanya;
+        # dipakai Dev runner untuk card.dev diff/terminal/task, §5).
         payload = {"p_token": self.token, "p_body": body,
                    "p_target": "semua", "p_attachments": attachments or [],
                    "p_room_id": room_id, "p_reply_to": reply_to}
+        if card is not None:
+            payload["p_card"] = card
         if room_id:
             payload["p_room_id"] = room_id
         if reply_to:

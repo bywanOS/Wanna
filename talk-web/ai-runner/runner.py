@@ -27,6 +27,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gemini-agent"))
 import gemini_agent as ga  # noqa: E402  (Talk, Gemini, routing, http_json)
 
+try:
+    import dev_runner as dr  # noqa: E402  (Dev room: tool-use)
+except ImportError:  # runner dijalankan dari luar folder ini
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import dev_runner as dr  # noqa: E402
+
 OPENAI_BASES = {
     "openai": "https://api.openai.com/v1",
     "groq": "https://api.groq.com/openai/v1",
@@ -237,6 +243,94 @@ class RunnerAgent:
                     return
                 _orig(msg)
             self.inner.handle = handle
+        # Dev room: agent division 'Dev' menjalankan tool-use
+        # (DevSession) untuk tugas manusia di Dev room; kalau bukan
+        # tugas Dev, jatuh ke handle biasa (balas chat).
+        self.dev_ctx = None  # cache {room_kind, project} / False
+        self.dev_ctx_tried = False
+        if (agent.get("division") or "") == "Dev":
+            orig_dev = self.inner.handle
+
+            def dev_handle(msg, _orig=orig_dev):
+                if self._try_dev(msg):
+                    return
+                _orig(msg)
+            self.inner.handle = dev_handle
+
+    def _dev_executor(self):
+        """Bridge (laptop via runner_tasks) atau lokal (tes/dev VM)."""
+        local_root = os.environ.get("WANNA_DEV_LOCAL_ROOT", "").strip()
+        if local_root:
+            return dr.LocalExecutor(local_root)
+        return dr.BridgeExecutor(self.env["WANNA_TALK_URL"],
+                                 self.env["WANNA_TALK_ANON_KEY"])
+
+    def _dev_context(self):
+        """{room_kind, project} ruang agent ini (RPC patch-dev-runner).
+
+        Best-effort + cache: RPC belum ada di live sebelum patch
+        dijalankan -> None (Dev tools nonaktif, chat biasa tetap jalan).
+        """
+        if self.dev_ctx_tried:
+            return self.dev_ctx
+        self.dev_ctx_tried = True
+        try:
+            data = self.inner.talk.rpc(
+                "talk_dev_context",
+                {"p_token": self.inner.talk.token})
+            if isinstance(data, dict) and data.get("ok"):
+                self.dev_ctx = {"room_kind": data.get("room_kind", "chat"),
+                                "project": data.get("project") or {}}
+                return self.dev_ctx
+        except Exception as e:
+            print(f"[ai-runner] {self.agent['name']} talk_dev_context "
+                  f"belum tersedia: {e}", file=sys.stderr)
+        self.dev_ctx = None
+        return None
+
+    def _try_dev(self, msg) -> bool:
+        """Jalankan DevSession kalau ini tugas Dev. True = ditangani."""
+        # Hanya agent division Dev yang punya DevSession (wrapper
+        # handle pun hanya dipasang untuk mereka — ini lapis kedua).
+        if (self.agent.get("division") or "") != "Dev":
+            return False
+        # ACC: hanya pesan manusia (kind 'human') yang memicu tool-use.
+        # Pesan agent/sistem tidak pernah menjalankan perintah.
+        if (msg.get("kind") or "") != "human":
+            return False
+        ctx = self._dev_context()
+        if not ctx or ctx.get("room_kind") != "dev":
+            return False
+        project = ctx.get("project") or {}
+        if not project.get("local_path"):
+            print(f"[ai-runner] {self.agent['name']} Dev room tanpa "
+                  f"local_path — tugas Dev ditolak",
+                  file=sys.stderr)
+            return False
+        try:
+            session = dr.DevSession(
+                role=self.agent.get("role") or "",
+                project=project,
+                executor=self._dev_executor(),
+                text_fn=self.inner.gemini.text,
+                talk=self.inner.talk,
+                room_id=msg.get("room_id"),
+                task_msg=msg,
+                max_steps=int(os.environ.get("WANNA_DEV_MAX_STEPS",
+                                             dr.MAX_STEPS)),
+                task_timeout=int(os.environ.get("WANNA_DEV_TASK_TIMEOUT",
+                                                dr.TASK_TIMEOUT_DEFAULT)))
+            session.run((msg.get("body") or "").strip())
+        except Exception as e:
+            print(f"[ai-runner] {self.agent['name']} Dev gagal: {e}",
+                  file=sys.stderr)
+            try:
+                self.inner.talk.post(
+                    f"Maaf Pemilik, tugas Dev gagal: {str(e)[:300]}",
+                    room_id=msg.get("room_id"), reply_to=msg.get("id"))
+            except Exception:
+                pass
+        return True
 
     def poll(self):
         try:

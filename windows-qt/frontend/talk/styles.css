@@ -1369,3 +1369,70 @@ label .dd{color:var(--text);font-weight:400}
 .img-preview-body img{max-width:100%;max-height:72vh;object-fit:contain;display:block}
 .img-preview-bar{display:flex;gap:10px;align-items:center;padding:12px 14px}
 .img-preview-bar .muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------------------------------------------------------------- Dev room (§§1–6, spek dev-room-spec.md)
+   Seksi "Dev" di sidebar, tab Chat/Timeline, kartu diff/terminal/task,
+   highlight @nama, template tugas. Radius ikut token tema. */
+.dev-section-label{padding:10px 12px 2px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.room-item .dev-task-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;background:var(--grad-accent);color:var(--on-accent);border-radius:var(--radius-chip);font-size:12px;font-weight:800}
+.dev-tabs{display:flex;gap:6px;align-items:center}
+.dev-avatars{display:flex;align-items:center}
+.dev-avatar{width:28px;height:28px;border-radius:var(--radius-tile);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.dev-avatar + .dev-avatar{margin-left:-8px;border:2px solid var(--bg)}
+.dev-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.dev-tab{min-height:36px;padding:5px 12px;border:1px solid var(--line);border-radius:var(--radius-btn);background:transparent;color:var(--muted);font-weight:700;font-size:13px}
+.dev-tab.active{background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--text);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.dev-timeline{flex:1;overflow-y:auto;overflow-anchor:none;padding:12px 20px 16px;display:flex;flex-direction:column;gap:4px}
+.dev-event{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:1px solid transparent;padding:8px 10px;color:var(--text);cursor:pointer;border-radius:var(--radius-s)}
+.dev-event:hover{border-color:var(--line)}
+.dev-event-time{color:var(--muted);font-size:12px;flex:none}
+.dev-event-icon{flex:none;width:1.2em;text-align:center;font-weight:800}
+.dev-event-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev-card{margin-top:10px;border:1px solid var(--line);border-radius:var(--radius-s);overflow:hidden}
+.dev-diff,.dev-terminal{background:#0d1117;color:#e6edf3}
+.dev-card-head{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dev-file{cursor:pointer;font-size:13px}
+.dev-diff-stat{margin-left:auto;color:#34d399;font-size:12px;font-weight:700}
+.dev-diff-lines{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+.dev-diff-line{display:flex;gap:8px;padding:0 10px;white-space:pre-wrap;word-break:break-word}
+.dev-diff-line.add{background:color-mix(in srgb,#34d399 14%,transparent)}
+.dev-diff-line.del{background:color-mix(in srgb,#fda4af 12%,transparent)}
+.dev-diff-no{color:#8b949e;flex:none;width:2.5em;text-align:right}
+.dev-diff-sign{flex:none;width:1em;text-align:center}
+.dev-diff-more{display:block;width:100%;padding:8px 10px;background:none;border:none;border-top:1px solid var(--line);color:var(--text);text-align:center;font-size:13px;cursor:pointer}
+.dev-diff-more:hover{background:color-mix(in srgb,#ffffff 6%,transparent)}
+.dev-term-cmd{padding:8px 10px;color:#fbbf24;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.dev-term-out{margin:0;padding:8px 10px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.dev-term-exit{padding:4px 10px 8px;color:#8b949e;font-size:12px}
+.dev-task-line{padding:10px 12px;font-weight:700}
+.mention{color:var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:var(--radius-chip);padding:0 4px}
+.template-wrap{position:relative}
+.dev-project-link{color:var(--accent);font-size:12.5px}
+/* Artifact (§8): panel di tab Artifact + kartu pointer di bubble. */
+.dev-artifact-panel{flex:1;overflow-y:auto;overflow-anchor:none;padding:12px 20px 16px;display:flex;flex-direction:column;gap:10px}
+.dev-artifact-title{margin:0;font-size:15px}
+.dev-artifact-list{display:flex;flex-direction:column;gap:4px}
+.dev-artifact-item{display:flex;gap:6px;align-items:baseline;width:100%;text-align:left;background:none;border:1px solid transparent;padding:8px 10px;color:var(--text);cursor:pointer;border-radius:var(--radius-s)}
+.dev-artifact-item:hover{border-color:var(--line)}
+.dev-artifact-item.active{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.dev-artifact-name{font-weight:700}
+.dev-artifact-head{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.dev-artifact-content{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-s);background:#0d1117;color:#e6edf3;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:46vh;overflow-y:auto}
+.dev-artifact-versions{display:flex;flex-direction:column;gap:4px}
+.dev-artifact-ver-row{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+.dev-artifact-mini{min-height:30px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--radius-btn);background:transparent;color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer}
+.dev-artifact-mini:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.dev-artifact-edit,.dev-artifact-new-text,.dev-artifact-summary-input,.dev-artifact-name-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-s);background:var(--surface);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.dev-artifact-summary-input,.dev-artifact-name-input{font-family:inherit}
+.dev-artifact-save{align-self:flex-start;min-height:36px;padding:6px 14px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--radius-btn);background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--text);font-weight:700;font-size:13px;cursor:pointer}
+.dev-artifact-new{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.dev-artifact-type{min-height:36px;padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius-btn);background:var(--surface);color:var(--text);font-size:13px}
+.dev-artifact-preview-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dev-artifact-frame-wrap:empty{display:none}
+.dev-artifact-frame{width:100%;min-height:320px;border:1px solid var(--line);border-radius:var(--radius-s);background:#fff}
+.dev-artifact-card{cursor:default}
+.dev-artifact-ico{flex:none;font-weight:800}
+.dev-artifact-ver{margin-left:auto;font-weight:800;font-size:12px}
+.dev-artifact-summary{padding:8px 10px;font-size:13px}
+.dev-artifact-open{display:block;width:100%;padding:8px 10px;background:none;border:none;border-top:1px solid var(--line);color:var(--text);text-align:center;font-size:13px;font-weight:700;cursor:pointer}
+.dev-artifact-open:hover{background:color-mix(in srgb,#ffffff 6%,transparent)}

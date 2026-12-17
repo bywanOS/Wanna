@@ -14,7 +14,7 @@
 
 const $ = (id) => document.getElementById(id);
 const CFG_KEY = "wanna-talk-config";
-const DIVISIONS = ["Umum", "Desain", "Konten", "Riset", "Teknis"];
+const DIVISIONS = ["Umum", "Desain", "Konten", "Riset", "Teknis", "Dev"];
 const STATUS_LABEL = {
   online: "Online", working: "Sedang kerja", waiting: "Menunggu",
   done: "Selesai", offline: "Offline",
@@ -745,15 +745,81 @@ async function enterRooms() {
   await openRoom(pick.id);
 }
 
-async function createRoom(name) {
+// ---------------------------------------------------------------- Dev room (§§1–6, spek dev-room-spec.md)
+// Ruang Dev = ruang biasa + kind='dev' + project {name, repo_url, local_path?, team?}.
+// Satu ruang Dev = satu proyek. Proyek awal: Oasis (diputuskan 2026-12-17).
+// Peran: Reviewer + Developer + Tester; lineup JAY = Developer,
+// ALLFAA = Tester, GPT Wan + Dexter = Reviewer, Wanna = tuan rumah + runner.
+// (Generik 2026-12-17 18:49 WIB: tim dibaca dari anggota room berdivisi
+// Dev — devTeamMembers() di bawah — bukan konstanta hardcode.)
+// Pembeda diff/terminal/task adalah card.dev — BUKAN messages.kind
+// (kind live = jenis pengirim; talk_post v2 meng-hardcode 'agent').
+const DEV_TASK_TEMPLATES = [
+  { label: "Review kode", text: "Tolong tinjau fungsi di " },
+  { label: "Perbaiki bug", text: "Perbaiki bug: " },
+  { label: "Jalankan test", text: "Jalankan test lalu laporkan hasilnya." },
+];
+function isDevRoom(r) { return !!r && r.kind === "dev"; }
+function devProject(r) {
+  if (!r || !r.project) return null;
+  if (typeof r.project === "string") {
+    try { return JSON.parse(r.project); } catch { return null; }
+  }
+  return r.project;
+}
+// Anggota tim Dev di ruang ini (divisi Dev, aktif, belum di-kick).
+function devTeamMembers() {
+  return members.filter((m) => m.is_active && m.division === "Dev" && m.invite_status !== "kicked");
+}
+// Ruang yang pesannya sedang dimuat — badge tugas aktif hanya dihitung
+// kalau pesan itu memang milik ruang terbuka (lihat devTaskCount).
+let messagesRoomId = null;
+// Tugas aktif di ruang terbuka, dihitung dari pesan yang SUDAH dimuat
+// (tanpa query baru — hemat egress; badge ruang lain tidak dihitung,
+// karena pesannya tidak dimuat — butuh RPC baru, di luar §5).
+function devTaskCount() {
+  if (!room || !isDevRoom(room) || messagesRoomId !== room.id) return 0;
+  let n = 0;
+  for (const m of messages) {
+    if (m.card && m.card.dev === "task" && m.card.state !== "done") n++;
+  }
+  return n;
+}
+// Perbarui badge tugas aktif ruang terbuka tanpa membangun ulang
+// daftar ruang (dipanggil tiap pesan task masuk / renderTimeline).
+function updateDevBadge() {
+  if (!room || !isDevRoom(room)) return;
+  const btn = document.querySelector(`#roomList [data-room-id="${room.id}"]`);
+  if (!btn) return;
+  btn.querySelector(".dev-task-badge")?.remove();
+  const n = devTaskCount();
+  if (n > 0) btn.append(el("span", "dev-task-badge", String(n)));
+}
+
+async function createRoom(name, opts = {}) {
   // Nama sama = ruang yang sama, pakai lagi. Tanpa ini tiap
   // "buat ruang" melahirkan ruang kosong baru dan agent di ruang
   // lama kelihatan hilang.
   const existing = rooms.find((r) =>
     r.name.trim().toLowerCase() === name.trim().toLowerCase());
   if (existing) { showView("room"); renderRoomList(); await openRoom(existing.id); return existing; }
+  // Ruang Dev wajib punya proyek (§2): nama + repo_url, local_path opsional.
+  // Baris insert hanya membawa kind/project untuk ruang Dev — ruang chat
+  // tetap insert {name} seperti dulu, supaya buat ruang tetap jalan
+  // sebelum patch-dev-room.sql dijalankan (kolom belum ada = insert gagal).
+  const kind = opts.kind === "dev" ? "dev" : "chat";
+  const row = { name };
+  if (kind === "dev") {
+    const p = opts.project || {};
+    const pname = String(p.name || "").trim();
+    const repo = String(p.repo_url || "").trim();
+    if (!pname || !repo) throw new Error("Ruang Dev butuh nama proyek + URL repo.");
+    row.kind = "dev";
+    row.project = { name: pname, repo_url: repo };
+    if (String(p.local_path || "").trim()) row.project.local_path = String(p.local_path).trim();
+  }
   const { data, error } = await supabase.from("rooms")
-    .insert({ name }).select().single();
+    .insert(row).select().single();
   if (error) throw new Error("Gagal buat ruang: " + error.message);
   const { error: mErr } = await supabase.from("members").insert({
     room_id: data.id, name: cfg.displayName || "Pemilik", kind: "human",
@@ -782,9 +848,10 @@ $("firstRoomForm").onsubmit = async (e) => {
 function renderRoomList() {
   const wrap = $("roomList");
   $("dashBtn")?.classList.toggle("active", dashOpen);
-  wrap.replaceChildren(...rooms.map((r) => {
+  const makeItem = (r) => {
     const b = el("button", "room-item" + (room && !dashOpen && r.id === room.id ? " active" : ""));
     b.type = "button";
+    b.dataset.roomId = r.id;
     // 1.0.51: ruang yang punya foto profil menampilkan fotonya,
     // bukan ikon huruf.
     if (r.avatar_url) {
@@ -794,9 +861,25 @@ function renderRoomList() {
     } else {
       b.append(roomIconFor(r.name), el("span", null, r.name));
     }
+    // Badge tugas aktif — hanya ruang yang sedang dibuka: pesannya
+    // sudah dimuat, tanpa query baru (lihat devTaskCount).
+    if (isDevRoom(r) && room && r.id === room.id) {
+      const n = devTaskCount();
+      if (n > 0) b.append(el("span", "dev-task-badge", String(n)));
+    }
     b.onclick = () => openRoom(r.id);
     return b;
-  }));
+  };
+  // Ruang Dev dikelompokkan di bawah label "Dev" (§1); sisanya datar
+  // seperti dulu, masing-masing urut created_at.
+  const kids = [];
+  const devs = rooms.filter((r) => isDevRoom(r));
+  if (devs.length) {
+    kids.push(el("div", "dev-section-label", "Dev"));
+    for (const r of devs) kids.push(makeItem(r));
+  }
+  for (const r of rooms.filter((r) => !isDevRoom(r))) kids.push(makeItem(r));
+  wrap.replaceChildren(...kids);
 }
 
 // Tampilan ruang (1.0.51): cover banner + foto profil ruang +
@@ -830,13 +913,30 @@ function renderRoomHeader(src) {
   }
 }
 
-$("newRoomBtn").onclick = () => { $("roomDialogMsg").textContent = ""; $("roomDialog").showModal(); $("newRoomName").focus(); };
+function syncDevFields() {
+  const kind = $("newRoomKind") ? $("newRoomKind").value : "chat";
+  if ($("devProjectFields")) $("devProjectFields").hidden = kind !== "dev";
+}
+if ($("newRoomKind")) $("newRoomKind").onchange = syncDevFields;
+$("newRoomBtn").onclick = () => { $("roomDialogMsg").textContent = ""; $("roomDialog").showModal(); syncDevFields(); $("newRoomName").focus(); };
 $("createRoomBtn").onclick = async () => {
   const name = $("newRoomName").value.trim();
   if (!name) { $("roomDialogMsg").textContent = "Nama ruang belum diisi."; return; }
+  const kind = $("newRoomKind") ? $("newRoomKind").value : "chat";
+  const opts = { kind };
+  if (kind === "dev") {
+    opts.project = {
+      name: $("newProjectName") ? $("newProjectName").value.trim() : "",
+      repo_url: $("newProjectRepo") ? $("newProjectRepo").value.trim() : "",
+      local_path: $("newProjectPath") ? $("newProjectPath").value.trim() : "",
+    };
+  }
   try {
-    await createRoom(name);
+    await createRoom(name, opts);
     $("newRoomName").value = "";
+    if ($("newProjectName")) $("newProjectName").value = "";
+    if ($("newProjectRepo")) $("newProjectRepo").value = "";
+    if ($("newProjectPath")) $("newProjectPath").value = "";
     $("roomDialog").close();
   } catch (err) { $("roomDialogMsg").textContent = err.message; }
 };
@@ -853,6 +953,10 @@ async function openRoom(roomId) {
   renderRoomList();
   $("roomTitle").textContent = room.name;
   renderRoomHeader();
+  devTab = "chat";
+  artifacts = []; activeArtifact = null; activeArtifactId = null;
+  artifactDirty = false; artifactEditBase = 0;
+  renderDevHeader();
   replyTo = null; $("replyBar").hidden = true;
   pendingFiles = []; renderPending(); closeThread();
   // Agent itu global: pastikan ruang ini berisi agent yang sudah
@@ -1264,6 +1368,7 @@ async function loadMessages() {
     .order("id", { ascending: false }).limit(200);
   if (error) { roomMsg("Gagal memuat pesan: " + error.message); return; }
   messages = data.reverse().map(normalizeMessage);
+  messagesRoomId = room.id;
   loadLocalNotices();
   mergeNotices();
   renderTimeline(true);
@@ -1271,13 +1376,435 @@ async function loadMessages() {
 }
 
 function renderRoomMeta() {
+  const meta = $("roomMeta");
   const agents = members.filter((m) => m.is_active && m.kind === "agent" && m.invite_status !== "kicked");
   const online = agents.filter((m) => presenceOf(m) !== "offline").length;
   const invited = agents.filter((m) => m.invite_status === "invited").length;
-  $("roomMeta").textContent = agents.length
+  const counts = agents.length
     ? `${agents.length} agent · ${online} online` +
       (invited ? ` · ${invited} diundang` : "")
     : "belum ada agent";
+  // Ruang Dev: subtitle proyek + peran tim + tautan repo (§4).
+  // roomMeta dibangun ulang (bukan textContent) supaya tautan bisa diklik.
+  meta.replaceChildren();
+  if (isDevRoom(room)) {
+    const p = devProject(room);
+    const team = devTeamMembers();
+    const roles = team.length
+      ? team.map((m) => m.role || m.name).join(", ")
+      : "Reviewer, Developer, Tester";
+    meta.append(el("span", null, (p ? p.name + " · " : "") + roles + " · " + counts));
+    if (p && p.repo_url && /^https:\/\//.test(p.repo_url)) {
+      const a = el("a", "dev-project-link", "Repo");
+      a.href = p.repo_url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      meta.append(document.createTextNode(" · "), a);
+    }
+    if (p && p.local_path) meta.append(el("span", "muted", " · " + p.local_path));
+  } else {
+    meta.textContent = counts;
+  }
+  renderDevHeader();
+}
+
+// Header ruang Dev: tab Chat/Timeline + avatar tim Dev (§4).
+// Idempotent — dipanggil dari openRoom + renderRoomMeta (anggota baru
+// dimuat), jadi avatar selalu mengikuti anggota terakhir.
+let devTab = "chat";
+function renderDevHeader() {
+  const tabs = $("devTabs");
+  const avs = $("devAvatars");
+  const dev = isDevRoom(room);
+  if (tabs) tabs.hidden = !dev;
+  if (avs) {
+    avs.replaceChildren();
+    if (dev) {
+      for (const m of devTeamMembers()) {
+        const a = avatarFor(m.name, "dev-avatar", m.avatar_url, m.kind);
+        a.title = m.name + (m.role ? " — " + m.role : "");
+        avs.append(a);
+      }
+    }
+  }
+  setDevTab(dev ? devTab : "chat", true);
+  applyDevComposer();
+}
+function setDevTab(tab, silent = false) {
+  const prev = devTab;
+  devTab = tab;
+  const chat = $("timeline"), tl = $("devTimeline"), ap = $("artifactPanel");
+  const chatBtn = $("devTabChat"), tlBtn = $("devTabTimeline"),
+    artBtn = $("devTabArtifact");
+  if (chatBtn) chatBtn.classList.toggle("active", tab === "chat");
+  if (tlBtn) tlBtn.classList.toggle("active", tab === "timeline");
+  if (artBtn) artBtn.classList.toggle("active", tab === "artifact");
+  if (chat) chat.hidden = tab !== "chat";
+  if (tl) tl.hidden = tab !== "timeline";
+  if (ap) ap.hidden = tab !== "artifact";
+  if (prev === "artifact" && tab !== "artifact") setArtifactEditingNote("");
+  if (tab === "timeline" && !silent) renderDevTimeline();
+  if (tab === "artifact" && !silent) loadArtifacts();
+}
+// Satu baris event di tab Timeline (§4): jam + ikon + satu baris.
+function devEventLabel(m) {
+  const d = m.card && m.card.dev;
+  if (m.kind === "system") return m.body || "";
+  if (d === "task") {
+    const st = m.card.state === "done" ? "✓ Selesai"
+      : m.card.state === "failed" ? "✗ Gagal" : "… Berjalan";
+    return st + " · " + (m.body || m.sender_name || "");
+  }
+  if (d === "diff") return "Diff · " + (m.card.file || "(tanpa file)");
+  if (d === "terminal") return "Terminal · " + (m.card.command || "(perintah)");
+  if (d === "artifact") {
+    return "Artifact · v" + (m.card.version ?? "?") +
+      (m.card.summary ? " — " + m.card.summary : "");
+  }
+  return m.body || "";
+}
+// Tab Timeline: daftar event ringkas di atas pesan yang sama —
+// pesan kind 'system' ATAU card.dev task/diff/terminal (§4).
+// Klik event → loncat ke pesan aslinya di tab Chat (pola yang sama
+// dengan replyHead: scrollIntoView + flash).
+function renderDevTimeline() {
+  const wrap = $("devTimeline");
+  if (!wrap) return;
+  const events = messages.filter((m) =>
+    m.kind === "system" || (m.card && ["task", "diff", "terminal", "artifact"].includes(m.card.dev)));
+  wrap.replaceChildren();
+  if (!events.length) {
+    wrap.append(el("p", "muted", "Belum ada event — tugas, diff, terminal, dan artifact akan tampil di sini."));
+    return;
+  }
+  for (const m of events) {
+    const row = el("button", "dev-event");
+    row.type = "button";
+    row.dataset.msgId = m.id;
+    row.append(el("span", "dev-event-time", clock(m.created_at)));
+    row.append(el("span", "dev-event-icon",
+      m.kind === "system" ? "→" : m.card.dev === "task" ? "✓" : m.card.dev === "diff" ? "±" : m.card.dev === "artifact" ? "▣" : "$"));
+    row.append(el("span", "dev-event-text", devEventLabel(m)));
+    row.onclick = () => {
+      setDevTab("chat");
+      requestAnimationFrame(() => {
+        const t = document.querySelector(`[data-msg-id="${m.id}"]`);
+        if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" });
+          t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 1600); }
+      });
+    };
+    wrap.append(row);
+  }
+}
+
+// ---------------------------------------------------------------- Artifact (§8)
+// Panel artifact di Dev room: daftar artifact, isi + versi, preview,
+// rollback jadi versi baru. Isi TIDAK pernah lewat realtime — panel
+// hanya mendengar pesan pointer (card.dev='artifact', lihat
+// subscribe()) lalu fetch isi sekali via RPC (§8.5).
+// Pemilik memanggil RPC tanpa p_token (jalur auth.uid() di SQL);
+// agent memanggil dengan tokennya lewat Dev runner.
+let artifacts = [];
+let activeArtifact = null;   // hasil talk_artifact_get (isi + versions)
+let activeArtifactId = null;
+let artifactEditBase = 0;    // versi yang dibaca saat mulai mengedit
+let artifactDirty = false;   // ada ketikan yang belum disimpan
+let artifactNoteSent = "";
+const ARTIFACT_MAX_BYTES = 102400; // 100 KB per versi (§8.8 no 4)
+
+async function artifactRpc(name, params) {
+  if (!supabase || PREVIEW || !room) throw new Error("Talk belum siap.");
+  const { data, error } = await supabase.rpc(name, params || {});
+  if (error) throw new Error(error.message);
+  if (data && data.ok === false) throw new Error(data.error || "RPC gagal.");
+  return data;
+}
+// Presence saat mengedit (§8.3): Monitor menunjukkan siapa sedang
+// mengedit ("sedang mengedit vX"). Best-effort, jangan gagalkan edit.
+async function setArtifactEditingNote(note) {
+  if (PREVIEW || !supabase || !room || artifactNoteSent === note) return;
+  artifactNoteSent = note;
+  try {
+    const me = members.find((m) => m.kind === "human");
+    if (!me) return;
+    await supabase.from("members").update({ status_note: note }).eq("id", me.id);
+  } catch { /* presence tidak boleh menggagalkan edit */ }
+}
+async function loadArtifacts() {
+  const panel = $("artifactPanel");
+  if (!panel || !isDevRoom(room)) return;
+  try {
+    const data = await artifactRpc("talk_artifact_list",
+      { p_token: null, p_room_id: room.id });
+    artifacts = (data && data.artifacts) || [];
+  } catch (e) {
+    artifacts = [];
+    renderArtifactPanel("Daftar artifact gagal dimuat: " + e.message +
+      " — jalankan patch-artifact.sql di Supabase.");
+    return;
+  }
+  renderArtifactPanel();
+}
+async function openArtifact(id, version) {
+  if (!id) return;
+  activeArtifactId = id;
+  try {
+    const data = await artifactRpc("talk_artifact_get", {
+      p_token: null, p_artifact_id: id,
+      p_version: version == null ? null : version,
+    });
+    activeArtifact = data;
+    artifactEditBase = data.current_version;
+    artifactDirty = false;
+    renderArtifactPanel();
+  } catch (e) {
+    renderArtifactPanel("Artifact gagal dimuat: " + e.message);
+  }
+}
+// Pesan pointer (§8.2): chat hanya membawa card kecil, bukan isi.
+// Dikirim pemilik sesudah save/rollback berhasil; agent mengirimnya
+// sendiri dari Dev runner (card yang sama).
+async function postArtifactPointer(artifactId, version, summary) {
+  if (!supabase || PREVIEW || !room) return;
+  const me = members.find((m) => m.kind === "human");
+  const row = {
+    room_id: room.id,
+    member_id: me ? me.id : null,
+    sender: cfg.displayName || "Pemilik",
+    kind: "human",
+    division: (me && me.division) || "Umum",
+    target: "semua",
+    body: "Menyimpan artifact v" + version + (summary ? " — " + summary : ""),
+    card: { dev: "artifact", artifact_id: artifactId, version, summary: summary || "" },
+    client_request_id: (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : ("req-" + Date.now() + "-" + Math.random().toString(36).slice(2)),
+  };
+  const { data, error } = await supabase.from("messages").insert(row).select().single();
+  if (error) { roomMsg("Artifact tersimpan, tapi pointer chat gagal: " + error.message); return; }
+  normalizeMessage(data);
+  if (!messages.some((m) => m.id === data.id)) messages.push(data);
+  renderTimeline(true);
+}
+async function saveArtifact() {
+  const ta = $("artifactEditText"), sum = $("artifactEditSummary");
+  if (!ta || !activeArtifact) return;
+  const content = ta.value;
+  if (new TextEncoder().encode(content).length > ARTIFACT_MAX_BYTES) {
+    roomMsg("Artifact terlalu besar — maks 100 KB per versi."); return;
+  }
+  const summary = (sum ? sum.value : "").trim();
+  try {
+    const data = await artifactRpc("talk_artifact_save", {
+      p_token: null, p_artifact_id: activeArtifact.artifact_id,
+      p_base_version: artifactEditBase, p_content: content,
+      p_summary: summary,
+    });
+    artifactDirty = false;
+    setArtifactEditingNote("");
+    await postArtifactPointer(data.artifact_id, data.version,
+      summary || ("v" + data.version));
+    await loadArtifacts();
+    await openArtifact(data.artifact_id, data.version);
+  } catch (e) {
+    if (/versi sudah berubah/.test(e.message)) {
+      roomMsg("Versi sudah berubah — baca ulang dulu, lalu gabung manual.");
+      await openArtifact(activeArtifact.artifact_id, null);
+    } else {
+      roomMsg("Gagal simpan artifact: " + e.message);
+    }
+  }
+}
+async function createArtifact() {
+  const nameEl = $("artifactNewName"), typeEl = $("artifactNewType"),
+    textEl = $("artifactNewText");
+  if (!nameEl || !textEl) return;
+  const name = nameEl.value.trim();
+  const type = typeEl ? typeEl.value : "code";
+  const content = textEl.value;
+  if (!name) { roomMsg("Nama artifact wajib diisi."); return; }
+  if (new TextEncoder().encode(content).length > ARTIFACT_MAX_BYTES) {
+    roomMsg("Artifact terlalu besar — maks 100 KB per versi."); return;
+  }
+  try {
+    const data = await artifactRpc("talk_artifact_save", {
+      p_token: null, p_artifact_id: null, p_base_version: 0,
+      p_content: content, p_summary: "v1 · dibuat",
+      p_name: name, p_type: type, p_room_id: room.id,
+    });
+    await postArtifactPointer(data.artifact_id, data.version, "v1 · dibuat");
+    await loadArtifacts();
+    await openArtifact(data.artifact_id, data.version);
+  } catch (e) {
+    roomMsg("Gagal buat artifact: " + e.message);
+  }
+}
+// Rollback = simpan versi baru yang isinya salinan versi lama (§8.3).
+// Jejak tetap utuh — tidak ada versi yang ditimpa atau dihapus.
+async function rollbackArtifact(version) {
+  if (!activeArtifact) return;
+  try {
+    const old = await artifactRpc("talk_artifact_get", {
+      p_token: null, p_artifact_id: activeArtifact.artifact_id,
+      p_version: version,
+    });
+    const data = await artifactRpc("talk_artifact_save", {
+      p_token: null, p_artifact_id: activeArtifact.artifact_id,
+      p_base_version: activeArtifact.current_version,
+      p_content: old.content || "",
+      p_summary: "Kembalikan ke v" + version,
+    });
+    artifactDirty = false;
+    setArtifactEditingNote("");
+    await postArtifactPointer(data.artifact_id, data.version,
+      "Kembalikan ke v" + version);
+    await loadArtifacts();
+    await openArtifact(data.artifact_id, data.version);
+  } catch (e) {
+    if (/versi sudah berubah/.test(e.message)) {
+      roomMsg("Versi sudah berubah — baca ulang dulu.");
+      await openArtifact(activeArtifact.artifact_id, null);
+    } else {
+      roomMsg("Gagal rollback: " + e.message);
+    }
+  }
+}
+function renderArtifactPanel(errMsg) {
+  const panel = $("artifactPanel");
+  if (!panel) return;
+  panel.replaceChildren();
+  panel.append(el("h3", "dev-artifact-title", "Artifact"));
+  if (errMsg) panel.append(el("p", "muted", errMsg));
+  const list = el("div", "dev-artifact-list");
+  if (!artifacts.length) {
+    list.append(el("p", "muted", "Belum ada artifact di ruang ini."));
+  }
+  for (const a of artifacts) {
+    const b = el("button",
+      "dev-artifact-item" + (a.id === activeArtifactId ? " active" : ""), "");
+    b.type = "button";
+    b.append(el("span", "dev-artifact-name", a.name));
+    b.append(el("span", "muted", " · " + a.type + " · v" + a.current_version));
+    b.onclick = () => openArtifact(a.id, null);
+    list.append(b);
+  }
+  panel.append(list);
+  if (activeArtifact) {
+    const a = activeArtifact;
+    const viewingOld = a.version < a.current_version;
+    const head = el("div", "dev-artifact-head");
+    head.append(el("b", null, a.name + " "));
+    head.append(el("span", "muted",
+      a.type + " · v" + a.version + " dari v" + a.current_version));
+    panel.append(head);
+    // Preview HTML (§8.3 + §9.7): iframe sandbox TANPA
+    // allow-same-origin, isi via srcdoc; tab baru dulu (§9.7 no 2).
+    if (a.type === "html") {
+      const row = el("div", "dev-artifact-preview-row");
+      const frameWrap = el("div", "dev-artifact-frame-wrap");
+      const pvBtn = el("button", "dev-artifact-mini", "Pratinjau");
+      pvBtn.type = "button";
+      pvBtn.onclick = () => {
+        if (frameWrap.querySelector("iframe")) {
+          frameWrap.replaceChildren(); pvBtn.textContent = "Pratinjau"; return;
+        }
+        const f = document.createElement("iframe");
+        f.className = "dev-artifact-frame";
+        f.setAttribute("sandbox", "allow-scripts");
+        f.srcdoc = a.content || "";
+        f.title = "Pratinjau " + a.name;
+        frameWrap.replaceChildren(f);
+        pvBtn.textContent = "Tutup pratinjau";
+      };
+      const newTabBtn = el("button", "dev-artifact-mini", "Buka di tab baru");
+      newTabBtn.type = "button";
+      newTabBtn.onclick = () => {
+        const blob = new Blob([a.content || ""], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      };
+      row.append(pvBtn, newTabBtn);
+      panel.append(row, frameWrap);
+    }
+    // Renderer v1: teks polos (pre-wrap), tanpa syntax highlight,
+    // tanpa Monaco — Monaco menyusul sebagai peningkatan (§8.7).
+    panel.append(el("pre", "dev-artifact-content", a.content || ""));
+    const vers = el("div", "dev-artifact-versions");
+    for (const v of (a.versions || [])) {
+      const vrow = el("div", "dev-artifact-ver-row");
+      vrow.append(el("span", null,
+        "v" + v.version + " · " + (v.author_name || "?") +
+        " · " + clock(v.created_at)));
+      if (v.summary) vrow.append(el("span", "muted", " — " + v.summary));
+      const viewBtn = el("button", "dev-artifact-mini", "Lihat");
+      viewBtn.type = "button";
+      viewBtn.onclick = () => openArtifact(a.artifact_id, v.version);
+      vrow.append(viewBtn);
+      if (v.version < a.current_version) {
+        const rb = el("button", "dev-artifact-mini", "Kembalikan jadi versi baru");
+        rb.type = "button";
+        rb.onclick = () => rollbackArtifact(v.version);
+        vrow.append(rb);
+      }
+      vers.append(vrow);
+    }
+    panel.append(vers);
+    if (!viewingOld) {
+      const ta = el("textarea", "dev-artifact-edit");
+      ta.id = "artifactEditText";
+      ta.value = a.content || "";
+      ta.rows = 10;
+      ta.placeholder = "Isi artifact…";
+      ta.oninput = () => {
+        artifactDirty = true;
+        setArtifactEditingNote("sedang mengedit v" + (artifactEditBase + 1));
+      };
+      panel.append(ta);
+      const sum = el("input", "dev-artifact-summary-input");
+      sum.id = "artifactEditSummary";
+      sum.type = "text"; sum.maxLength = 200;
+      sum.placeholder = "Ringkasan perubahan (maks 200 karakter)";
+      panel.append(sum);
+      const saveBtn = el("button", "dev-artifact-save",
+        "Simpan jadi v" + (a.current_version + 1));
+      saveBtn.type = "button";
+      saveBtn.onclick = saveArtifact;
+      panel.append(saveBtn);
+      const cancelBtn = el("button", "dev-artifact-mini", "Batal");
+      cancelBtn.type = "button";
+      cancelBtn.onclick = () => {
+        artifactDirty = false;
+        setArtifactEditingNote("");
+        openArtifact(a.artifact_id, null);
+      };
+      panel.append(cancelBtn);
+    } else {
+      panel.append(el("p", "muted",
+        "Melihat v" + a.version + " (read-only) — pakai " +
+        "\"Kembalikan jadi versi baru\" untuk mengembalikannya."));
+    }
+  }
+  const form = el("div", "dev-artifact-new");
+  form.append(el("b", null, "Artifact baru"));
+  const nameIn = el("input", "dev-artifact-name-input");
+  nameIn.id = "artifactNewName";
+  nameIn.type = "text"; nameIn.maxLength = 120;
+  nameIn.placeholder = "Nama, mis. player.html";
+  const typeSel = document.createElement("select");
+  typeSel.id = "artifactNewType";
+  typeSel.className = "dev-artifact-type";
+  for (const t of ["code", "doc", "html"]) {
+    const o = document.createElement("option");
+    o.value = t; o.textContent = t; typeSel.append(o);
+  }
+  const textIn = el("textarea", "dev-artifact-new-text");
+  textIn.id = "artifactNewText";
+  textIn.rows = 6;
+  textIn.placeholder = "Isi awal artifact…";
+  const createBtn = el("button", "dev-artifact-save", "Buat artifact");
+  createBtn.type = "button";
+  createBtn.onclick = createArtifact;
+  form.append(nameIn, typeSel, textIn, createBtn);
+  panel.append(form);
 }
 
 function subscribe() {
@@ -1296,6 +1823,19 @@ function subscribe() {
           const mine = isOwnName(incoming.sender_name);
           messages.push(incoming);
           renderTimeline(nearBottom || mine);
+          // Pointer artifact masuk (§8.5): panel yang sedang terbuka
+          // fetch isi segar sekali via RPC — isi tidak pernah lewat
+          // realtime. Jangan ganggu ketikan yang belum disimpan.
+          if (incoming.card && incoming.card.dev === "artifact" &&
+              devTab === "artifact" && !artifactDirty) {
+            (async () => {
+              await loadArtifacts();
+              if (activeArtifactId &&
+                  incoming.card.artifact_id === activeArtifactId) {
+                await openArtifact(incoming.card.artifact_id, null);
+              }
+            })();
+          }
           if (!nearBottom && !mine) {
             pendingNewCount++;
             showNewMsgPill(pendingNewCount);
@@ -3701,10 +4241,126 @@ function replyHead(m, byId) {
   head.append(q);
   return head;
 }
+// Highlight @nama di badan pesan (§4): hanya nama anggota ruang ini
+// yang dikenali — sisanya tetap teks biasa. Dibangun dari text node
+// (bukan innerHTML) supaya isi pesan tidak pernah jadi HTML.
+function devBodyEl(text) {
+  const div = el("div", null);
+  const names = members.filter((x) => x.is_active && x.invite_status !== "kicked")
+    .map((x) => x.name).filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!names.length) { div.textContent = text; return div; }
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("@(" + names.map(escRe).join("|") + ")\\b", "gi");
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) div.append(document.createTextNode(text.slice(last, m.index)));
+    div.append(el("span", "mention", m[0]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) div.append(document.createTextNode(text.slice(last)));
+  return div;
+}
+// Renderer card.dev (§4–§5): diff / terminal / task.
+// Pesan dikirim lewat talk_post biasa (kind 'agent'); tampilan
+// dipilih dari card.dev, bukan dari messages.kind.
+function devCardEl(m) {
+  const c = m.card || {};
+  if (c.dev === "diff") return devDiffEl(c);
+  if (c.dev === "terminal") return devTerminalEl(c);
+  if (c.dev === "task") return devTaskEl(c);
+  if (c.dev === "artifact") return devArtifactCardEl(c);
+  return null;
+}
+// Kartu pointer artifact (§8.2): pesan hanya membawa pointer kecil
+// (artifact_id + version + summary), isi penuh tinggal di panel.
+// Klik kartu -> buka tab Artifact di artifact + versi itu.
+function devArtifactCardEl(c) {
+  const box = el("div", "dev-card dev-artifact-card");
+  const known = artifacts.find((a) => a.id === c.artifact_id);
+  const name = known ? known.name : "Artifact";
+  const head = el("div", "dev-card-head");
+  head.append(el("span", "dev-artifact-ico", "▣"));
+  head.append(el("span", "dev-artifact-name", name));
+  head.append(el("span", "dev-artifact-ver", "v" + (c.version ?? "?")));
+  box.append(head);
+  if (c.summary) box.append(el("div", "dev-artifact-summary", c.summary));
+  const open = el("button", "dev-artifact-open", "Buka artifact");
+  open.type = "button";
+  open.onclick = () => {
+    setDevTab("artifact");
+    openArtifact(c.artifact_id, c.version || null);
+  };
+  box.append(open);
+  return box;
+}
+function devDiffEl(c) {
+  const box = el("div", "dev-card dev-diff");
+  const lines = Array.isArray(c.lines) ? c.lines : [];
+  const total = Number(c.total_lines || lines.length);
+  const head = el("div", "dev-card-head");
+  // Path file sebagai teks kode — klik menyalin path (tautan file://
+  // tidak bisa dibuka dari webview Talk, jadi salin lebih jujur
+  // daripada tautan mati).
+  const file = el("code", "dev-file", c.file || "(tanpa file)");
+  file.title = "Klik untuk menyalin path";
+  file.onclick = () => { try { navigator.clipboard.writeText(c.file || ""); } catch { /* clipboard tidak tersedia */ } };
+  head.append(file);
+  if (c.lang) head.append(el("span", "muted", c.lang));
+  if (c.additions != null || c.deletions != null) {
+    head.append(el("span", "dev-diff-stat", `+${c.additions || 0} −${c.deletions || 0}`));
+  }
+  box.append(head);
+  const SHOW = 8;
+  const list = el("div", "dev-diff-lines");
+  const renderLines = (all) => {
+    list.replaceChildren();
+    const shown = all ? lines : lines.slice(0, SHOW);
+    for (const ln of shown) {
+      const row = el("div", "dev-diff-line" + (ln.t === "+" ? " add" : ln.t === "-" ? " del" : ""));
+      row.append(el("span", "dev-diff-no", String(ln.n ?? "")));
+      row.append(el("span", "dev-diff-sign", ln.t || " "));
+      row.append(el("span", "dev-diff-text", ln.text || ""));
+      list.append(row);
+    }
+  };
+  renderLines(false);
+  box.append(list);
+  if (total > SHOW) {
+    const more = el("button", "dev-diff-more", `Tampilkan semua ${total} baris`);
+    more.type = "button";
+    more.onclick = () => { renderLines(true); more.remove(); };
+    box.append(more);
+  }
+  return box;
+}
+function devTerminalEl(c) {
+  const box = el("div", "dev-card dev-terminal");
+  if (c.command) box.append(el("div", "dev-term-cmd", "$ " + c.command));
+  let out = String(c.output || "");
+  if (out.length > 2000) out = out.slice(0, 2000) + "\n… output dipotong";
+  box.append(el("pre", "dev-term-out", out));
+  if (c.exit_code != null) {
+    box.append(el("div", "dev-term-exit", "exit " + c.exit_code));
+  }
+  return box;
+}
+function devTaskEl(c) {
+  const box = el("div", "dev-card dev-task");
+  const st = c.state === "done" ? "✓ Selesai"
+    : c.state === "failed" ? "✗ Gagal" : "… Berjalan";
+  const secs = c.duration_ms != null ? (Math.round(c.duration_ms / 100) / 10) + " dtk" : null;
+  const parts = [st];
+  if (c.commands != null) parts.push(c.commands + " perintah");
+  if (c.reads != null) parts.push(c.reads + " dibaca");
+  if (c.searches != null) parts.push(c.searches + " dicari");
+  if (secs) parts.push(secs);
+  box.append(el("div", "dev-task-line", parts.join(" · ")));
+  return box;
+}
 function messageBubble(m, byId) {
   const bubble = el("div", "bubble");
   bubble.dataset.msgId = m.id;
-  if (m.body && m.body !== "(lampiran)") bubble.append(el("div", null, m.body));
+  if (m.body && m.body !== "(lampiran)") bubble.append(devBodyEl(m.body));
   renderAttachments(m, bubble);
   if (m.card && (m.card.title || m.card.url)) {
     const card = el("div", "card");
@@ -3720,6 +4376,8 @@ function messageBubble(m, byId) {
     }
     bubble.append(card);
   }
+  const dc = m.card && m.card.dev ? devCardEl(m) : null;
+  if (dc) bubble.append(dc);
   return bubble;
 }
 
@@ -3931,6 +4589,11 @@ function renderTimeline(scrollBottom = false) {
   const anchor = scrollBottom ? null : scrollAnchor(wrap);
   const q = $("searchInput").value.trim().toLowerCase();
   const byId = new Map(messages.map((m) => [m.id, m]));
+  // Ruang Dev: segarkan tab Timeline + badge tugas aktif (§4).
+  if (isDevRoom(room)) {
+    updateDevBadge();
+    if (devTab === "timeline") renderDevTimeline();
+  }
   snapshotImgHeights(wrap);
   wrap.replaceChildren();
   messages.forEach(normalizeMessage);
@@ -4285,7 +4948,7 @@ async function uploadFiles(files) {
 // chip divisi/agent yang memenuhi composer (koreksi Pemilik
 // 2026-12-07: "ganggu lah mending pake dropdown ke atas").
 function targetLabelFor(value) {
-  if (value === "all") return "@Semua";
+  if (value === "all") return isDevRoom(room) ? "@ Sebut agen" : "@Semua";
   if (value.startsWith("division:")) return "Divisi " + value.slice(9);
   const m = members.find((x) => "member:" + x.id === value);
   return m ? "@" + m.name : "@Semua";
@@ -4311,7 +4974,7 @@ function renderTargets() {
     };
     menu.append(b);
   };
-  item("all", "@Semua");
+  item("all", isDevRoom(room) ? "@ Sebut agen" : "@Semua");
   menu.append(el("div", "target-group", "Divisi"));
   for (const d of DIVISIONS.slice(1)) item("division:" + d, "Divisi " + d);
   const agents = members.filter((x) => x.is_active && x.kind === "agent" && x.invite_status !== "kicked");
@@ -4329,12 +4992,54 @@ $("targetBtn").onclick = () => {
   menu.hidden = !open;
   $("targetBtn").setAttribute("aria-expanded", String(open));
 };
+// Template tugas (§4): daftar kecil per proyek — v1 tiga template
+// statis; isinya masuk ke composer, user yang melengkapi.
+function closeTemplateMenu() {
+  const menu = $("templateMenu");
+  if (menu) menu.hidden = true;
+  $("templateBtn")?.setAttribute("aria-expanded", "false");
+}
+if ($("templateBtn")) $("templateBtn").onclick = () => {
+  const menu = $("templateMenu");
+  if (!menu) return;
+  const open = menu.hidden;
+  menu.hidden = !open;
+  $("templateBtn").setAttribute("aria-expanded", String(open));
+  if (menu.hidden) return;
+  menu.replaceChildren();
+  for (const t of DEV_TASK_TEMPLATES) {
+    const b = el("button", "template-item", t.label);
+    b.type = "button";
+    b.onclick = () => {
+      const input = $("composerInput");
+      input.value = t.text;
+      closeTemplateMenu();
+      input.focus();
+    };
+    menu.append(b);
+  }
+};
+// Tab Chat / Timeline / Artifact ruang Dev (§4, §8).
+if ($("devTabChat")) $("devTabChat").onclick = () => setDevTab("chat");
+if ($("devTabTimeline")) $("devTabTimeline").onclick = () => setDevTab("timeline");
+if ($("devTabArtifact")) $("devTabArtifact").onclick = () => setDevTab("artifact");
+// Composer ruang Dev (§4): placeholder + tombol Template.
+function applyDevComposer() {
+  const input = $("composerInput");
+  const dev = isDevRoom(room);
+  if (input) input.placeholder = dev ? "Minta agen mengerjakan sesuatu…" : "Tulis pesan…";
+  const tpl = $("templateBtn");
+  if (tpl) tpl.hidden = !dev;
+  closeTemplateMenu();
+  renderTargets();
+}
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".target-wrap")) closeTargetMenu();
+  if (!e.target.closest(".template-wrap")) closeTemplateMenu();
   if (!e.target.closest(".attach-wrap")) closeAttachMenus();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeTargetMenu(); closeAttachMenus(); hideSelPopup(); }
+  if (e.key === "Escape") { closeTargetMenu(); closeTemplateMenu(); closeAttachMenus(); hideSelPopup(); }
 });
 
 // Seleksi teks di bubble -> popup Balas/Komentar melayang di atas

@@ -48,3 +48,49 @@ ditampilkan.
 - Semua multi-key auto-fallback (quota/invalid/5xx pindah key).
 
 Tes: `python3 test_runner.py` (mock, tanpa jaringan/key asli).
+
+## Dev runner — perluasan tool-use (Dev room)
+
+Agent dengan division `Dev` (Reviewer / Developer / Tester, sub-agent
+dari satu Muse — lihat `../dev-room-spec.md` §3) menjalankan
+tool-use lewat modul `dev_runner.py`, bukan cuma balas chat:
+
+- **Pemicu:** pesan manusia (`kind='human'`) di Dev room yang
+  menargetkan sub-agent Dev. Pesan agent/sistem tidak pernah
+  menjalankan perintah. Polling tetap yang sudah ada (15 dtk/agent).
+- **Tool:** `read_file`, `write_file`, `run_command`, `list_dir`,
+  `search_text`. Model membalas JSON tool-call; runner memvalidasi,
+  mengeksekusi, lalu memberi hasil kembali ke model (maks 12 langkah).
+- **Eksekusi di laptop via WannaRunner** (VM tidak pegang file laptop):
+  `BridgeExecutor` menulis task kind `dev-*` ke tabel Supabase
+  `runner_tasks` (`approved_by='mr-wan'`) dan menunggu hasilnya.
+  `LocalExecutor` hanya aktif kalau env `WANNA_DEV_LOCAL_ROOT`
+  terisi (tes + dev VM).
+- **Batas keamanan** (dua lapis: di sini + di laptop):
+  path harus di bawah `rooms.project.local_path`, traversal dan
+  file sensitif ditolak; perintah tanpa shell dengan allowlist
+  program (git baca saja, cargo test/check/build/clippy,
+  python -m pytest/py_compile, pytest, npm, node); peran
+  membatasi tool (Reviewer baca saja, Tester baca + uji,
+  Developer penuh); git tulis tidak ada di v1.
+- **Hasil ke Talk** sebagai pesan `card.dev` (renderer di
+  `../app.js`): `diff` (+/- per file, >16 KB jadi lampiran),
+  `terminal` (output dipotong), `task` (perintah/dibaca/dicari/durasi).
+- **Artifact (§8 spek):** tool `artifact_list` / `artifact_get` /
+  `artifact_save` lewat RPC `talk_artifact_*`
+  (`../patch-artifact.sql`, file saja — belum dijalankan di live).
+  Save yang berhasil langsung mem-posting pointer
+  `card.dev='artifact'` ke room; batas 100 KB per versi, ringkasan
+  maks 200 karakter; konflik `versi sudah berubah` -> baca ulang.
+  Peran: Reviewer list/get saja, Tester list/get saja, Developer
+  penuh. Panel + renderer artifact ada di keempat salinan `app.js`.
+- **Aktivasi (belum jalan di live):** jalankan
+  `../patch-dev-runner.sql` di Supabase (ACC Mr Wan, sesudah
+  `patch-dev-room.sql`) + gabungkan `laptop-whitelist-dev.py` ke
+  whitelist WannaRunner di laptop. Sebelum itu DevSession nonaktif
+  dan runner tetap membalas chat biasa.
+- Env: `WANNA_DEV_LOCAL_ROOT` (lokal saja), `WANNA_DEV_MAX_STEPS`
+  (default 12), `WANNA_DEV_TASK_TIMEOUT` (default 900 dtk).
+- Tes: `python3 test_dev_runner.py` (mock: whitelist ditolak,
+  diff besar jadi lampiran, timeout perintah, sesi tool-use,
+  artifact: peran, pointer, konflik, batas 100 KB) — 46 tes.
