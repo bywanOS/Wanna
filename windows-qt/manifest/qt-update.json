@@ -1,7 +1,7 @@
 {
   "channel": "qt",
-  "version": "1.0.56",
-  "installer_url": "https://github.com/bywanOS/Wanna/releases/download/qt-v1.0.56/Wanna-Setup-1.0.56.exe",
-  "sha256": "AB385F12335968ABA41844541E6D2457E2D77B7149D3964C06574F55977D2471",
-  "notes": "Wanna Qt 1.0.56."
+  "version": "1.0.57",
+  "installer_url": "https://github.com/bywanOS/Wanna/releases/download/qt-v1.0.57/Wanna-Setup-1.0.57.exe",
+  "sha256": "83DF00165F2B31098294B54765ECFCC7FFB28CCEA6906B549ACD2D8DF1E17B82",
+  "notes": "Wanna Qt 1.0.57."
 }
