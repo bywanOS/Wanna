@@ -164,7 +164,7 @@ function initTheme() {
     // Avatar autosync dari app bisa datang kapan saja lewat fragment.
     if (room && members.length) {
       syncPendingAvatars().then(() => {
-        renderMembers(); renderTimeline();
+        renderRoomMeta(); renderTimeline();
         if ($("settingsDialog").open) renderManageList();
       });
     }
@@ -955,7 +955,7 @@ async function openRoom(roomId) {
   renderRoomHeader();
   devTab = "chat";
   artifacts = []; activeArtifact = null; activeArtifactId = null;
-  artifactDirty = false; artifactEditBase = 0;
+  artifactDirty = false; artifactEditBase = 0; artifactDraft = null;
   renderDevHeader();
   replyTo = null; $("replyBar").hidden = true;
   pendingFiles = []; renderPending(); closeThread();
@@ -1319,7 +1319,6 @@ async function loadMembers() {
   members = data;
   for (const m of joined) systemNotice(m.name + " bergabung ke ruang ini.");
   await syncPendingAvatars();
-  renderMembers();
   renderTyping();
   refreshReadReceipts();
   renderTargets();
@@ -1440,6 +1439,11 @@ function setDevTab(tab, silent = false) {
   if (chat) chat.hidden = tab !== "chat";
   if (tl) tl.hidden = tab !== "timeline";
   if (ap) ap.hidden = tab !== "artifact";
+  // Full view artifact (Mr Wan 2026-12-18): tab Artifact = tampilan
+  // khusus artifact — kolom chat + composer disembunyikan (CSS
+  // .chat.artifact-full), bukan panel kecil di dalam chat.
+  const chatView = $("chatView");
+  if (chatView) chatView.classList.toggle("artifact-full", tab === "artifact");
   if (prev === "artifact" && tab !== "artifact") setArtifactEditingNote("");
   if (tab === "timeline" && !silent) renderDevTimeline();
   if (tab === "artifact" && !silent) loadArtifacts();
@@ -1508,6 +1512,7 @@ let activeArtifactId = null;
 let artifactEditBase = 0;    // versi yang dibaca saat mulai mengedit
 let artifactDirty = false;   // ada ketikan yang belum disimpan
 let artifactNoteSent = "";
+let artifactDraft = null;    // draf ketikan belum simpan {id, content, summary}
 const ARTIFACT_MAX_BYTES = 102400; // 100 KB per versi (§8.8 no 4)
 
 async function artifactRpc(name, params) {
@@ -1558,6 +1563,19 @@ async function openArtifact(id, version) {
   } catch (e) {
     renderArtifactPanel("Artifact gagal dimuat: " + e.message);
   }
+}
+// Kembali dari full view artifact ke daftar (tombol "← Daftar
+// artifact"). Menutup tanpa menyimpan — draf ketikan yang belum
+// disimpan ikut dibuang (sama seperti tombol Batal di form edit);
+// toggle tab Artifact ↔ Chat-lah yang mempertahankan draf.
+function closeArtifact() {
+  activeArtifact = null;
+  activeArtifactId = null;
+  artifactEditBase = 0;
+  artifactDirty = false;
+  artifactDraft = null;
+  setArtifactEditingNote("");
+  renderArtifactPanel();
 }
 // Pesan pointer (§8.2): chat hanya membawa card kecil, bukan isi.
 // Dikirim pemilik sesudah save/rollback berhasil; agent mengirimnya
@@ -1670,50 +1688,52 @@ async function rollbackArtifact(version) {
 function renderArtifactPanel(errMsg) {
   const panel = $("artifactPanel");
   if (!panel) return;
+  // Simpan draf ketikan belum simpan sebelum panel dibangun ulang —
+  // toggle tab Artifact ↔ Chat tidak boleh membuang editan.
+  const prevTa = $("artifactEditText"), prevSum = $("artifactEditSummary");
+  if (artifactDirty && prevTa) {
+    artifactDraft = { id: activeArtifactId, content: prevTa.value,
+      summary: prevSum ? prevSum.value : "" };
+  } else if (!artifactDirty) {
+    artifactDraft = null;
+  }
   panel.replaceChildren();
-  panel.append(el("h3", "dev-artifact-title", "Artifact"));
   if (errMsg) panel.append(el("p", "muted", errMsg));
-  const list = el("div", "dev-artifact-list");
-  if (!artifacts.length) {
-    list.append(el("p", "muted", "Belum ada artifact di ruang ini."));
-  }
-  for (const a of artifacts) {
-    const b = el("button",
-      "dev-artifact-item" + (a.id === activeArtifactId ? " active" : ""), "");
-    b.type = "button";
-    b.append(el("span", "dev-artifact-name", a.name));
-    b.append(el("span", "muted", " · " + a.type + " · v" + a.current_version));
-    b.onclick = () => openArtifact(a.id, null);
-    list.append(b);
-  }
-  panel.append(list);
+  // FULL VIEW (Mr Wan 2026-12-18): artifact yang dibuka tampil
+  // sendiri — daftar + form buat baru disembunyikan, kembali lewat
+  // tombol "← Daftar artifact" di atas.
   if (activeArtifact) {
     const a = activeArtifact;
     const viewingOld = a.version < a.current_version;
+    const back = el("button", "dev-artifact-mini", "← Daftar artifact");
+    back.type = "button";
+    back.onclick = closeArtifact;
+    panel.append(back);
     const head = el("div", "dev-artifact-head");
     head.append(el("b", null, a.name + " "));
     head.append(el("span", "muted",
       a.type + " · v" + a.version + " dari v" + a.current_version));
     panel.append(head);
-    // Preview HTML (§8.3 + §9.7): iframe sandbox TANPA
-    // allow-same-origin, isi via srcdoc; tab baru dulu (§9.7 no 2).
+    // Preview HTML live inline (§8.3 + §9.7; Mr Wan 2026-12-18:
+    // artifact kayak Claude artifact / Space — iframe langsung
+    // dirender saat artifact dibuka, bukan di balik tombol).
+    // Sandbox TANPA allow-same-origin, isi via srcdoc.
     if (a.type === "html") {
       const row = el("div", "dev-artifact-preview-row");
       const frameWrap = el("div", "dev-artifact-frame-wrap");
-      const pvBtn = el("button", "dev-artifact-mini", "Pratinjau");
-      pvBtn.type = "button";
-      pvBtn.onclick = () => {
-        if (frameWrap.querySelector("iframe")) {
-          frameWrap.replaceChildren(); pvBtn.textContent = "Pratinjau"; return;
-        }
+      const renderFrame = () => {
         const f = document.createElement("iframe");
         f.className = "dev-artifact-frame";
         f.setAttribute("sandbox", "allow-scripts");
         f.srcdoc = a.content || "";
         f.title = "Pratinjau " + a.name;
         frameWrap.replaceChildren(f);
-        pvBtn.textContent = "Tutup pratinjau";
       };
+      renderFrame();
+      const refreshBtn = el("button", "dev-artifact-mini",
+        "Muat ulang pratinjau");
+      refreshBtn.type = "button";
+      refreshBtn.onclick = renderFrame;
       const newTabBtn = el("button", "dev-artifact-mini", "Buka di tab baru");
       newTabBtn.type = "button";
       newTabBtn.onclick = () => {
@@ -1722,12 +1742,16 @@ function renderArtifactPanel(errMsg) {
         window.open(url, "_blank", "noopener");
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       };
-      row.append(pvBtn, newTabBtn);
+      row.append(refreshBtn, newTabBtn);
       panel.append(row, frameWrap);
     }
     // Renderer v1: teks polos (pre-wrap), tanpa syntax highlight,
     // tanpa Monaco — Monaco menyusul sebagai peningkatan (§8.7).
-    panel.append(el("pre", "dev-artifact-content", a.content || ""));
+    // Tipe html tidak pakai <pre>: iframe di atas SUDAH tampilannya;
+    // sumbernya tetap bisa diedit di textarea di bawah.
+    if (a.type !== "html") {
+      panel.append(el("pre", "dev-artifact-content", a.content || ""));
+    }
     const vers = el("div", "dev-artifact-versions");
     for (const v of (a.versions || [])) {
       const vrow = el("div", "dev-artifact-ver-row");
@@ -1749,9 +1773,12 @@ function renderArtifactPanel(errMsg) {
     }
     panel.append(vers);
     if (!viewingOld) {
+      // Pulihkan draf yang tersimpan saat toggle tab (lihat atas).
+      const draft = artifactDraft && artifactDraft.id === a.artifact_id
+        ? artifactDraft : null;
       const ta = el("textarea", "dev-artifact-edit");
       ta.id = "artifactEditText";
-      ta.value = a.content || "";
+      ta.value = draft ? draft.content : (a.content || "");
       ta.rows = 10;
       ta.placeholder = "Isi artifact…";
       ta.oninput = () => {
@@ -1763,7 +1790,12 @@ function renderArtifactPanel(errMsg) {
       sum.id = "artifactEditSummary";
       sum.type = "text"; sum.maxLength = 200;
       sum.placeholder = "Ringkasan perubahan (maks 200 karakter)";
+      sum.value = draft ? draft.summary : "";
       panel.append(sum);
+      if (draft) {
+        artifactDirty = true;
+        setArtifactEditingNote("sedang mengedit v" + (artifactEditBase + 1));
+      }
       const saveBtn = el("button", "dev-artifact-save",
         "Simpan jadi v" + (a.current_version + 1));
       saveBtn.type = "button";
@@ -1782,7 +1814,24 @@ function renderArtifactPanel(errMsg) {
         "Melihat v" + a.version + " (read-only) — pakai " +
         "\"Kembalikan jadi versi baru\" untuk mengembalikannya."));
     }
+    return;
   }
+  // Tampilan daftar (tidak ada artifact yang dibuka).
+  panel.append(el("h3", "dev-artifact-title", "Artifact"));
+  const list = el("div", "dev-artifact-list");
+  if (!artifacts.length) {
+    list.append(el("p", "muted", "Belum ada artifact di ruang ini."));
+  }
+  for (const a of artifacts) {
+    const b = el("button",
+      "dev-artifact-item" + (a.id === activeArtifactId ? " active" : ""), "");
+    b.type = "button";
+    b.append(el("span", "dev-artifact-name", a.name));
+    b.append(el("span", "muted", " · " + a.type + " · v" + a.current_version));
+    b.onclick = () => openArtifact(a.id, null);
+    list.append(b);
+  }
+  panel.append(list);
   const form = el("div", "dev-artifact-new");
   form.append(el("b", null, "Artifact baru"));
   const nameIn = el("input", "dev-artifact-name-input");
@@ -2191,7 +2240,7 @@ async function inviteContact(m, targetRoom) {
     if (targetRoom.id === room.id &&
         !members.some((x) => x.id === m.id)) {
       members.push({ ...m, invite_status: "invited" });
-      renderMembers(); renderTargets(); renderRoomMeta();
+      renderTargets(); renderRoomMeta();
     }
     systemNotice(m.name + " diundang ke ruang ini.");
     return true;
@@ -2265,25 +2314,6 @@ function renderContactInvite(m) {
 }
 
 
-// ---------------------------------------------------------------- monitor
-function renderMembers() {
-  const wrap = $("memberList");
-  wrap.replaceChildren();
-  const active = members.filter((m) => m.is_active && m.invite_status !== "kicked");
-  if (!active.length) {
-    wrap.append(el("p", "muted", "Belum ada anggota. Tambah agent pertama lewat tombol di kiri."));
-    return;
-  }
-  let lastDivision = null;
-  for (const m of active) {
-    if (m.division !== lastDivision) {
-      lastDivision = m.division;
-      wrap.append(el("div", "division-label", "Divisi " + m.division));
-    }
-    wrap.append(memberRow(m, { withDivision: false }));
-  }
-}
-
 $("ownStatus").onchange = async (e) => {
   const me = myMember();
   if (!me || PREVIEW) return;
@@ -2292,60 +2322,6 @@ $("ownStatus").onchange = async (e) => {
   }).eq("id", me.id);
   if (error) roomMsg(error.message);
 };
-
-// Toggle hide/show panel Member Monitor (Pemilik 2026-12-13): di layar
-// lebar panel menempel sebagai kolom kanan - toggle menyembunyikan
-// kolomnya dan preferensi tersimpan di localStorage; di layar sempit
-// panel jadi overlay seperti sebelumnya (buka/tutup .open).
-const MONITOR_HIDDEN_KEY = "wanna-talk-monitor-hidden";
-const monitorIsNarrow = () => window.matchMedia("(max-width: 1180px)").matches;
-function setMonitorVisible(v) {
-  const layout = document.querySelector(".layout");
-  if (layout) layout.classList.toggle("monitor-hidden", !v);
-  $("monitorPanel").classList.remove("open");
-  $("membersToggleBtn").setAttribute("aria-expanded", String(v));
-  try { localStorage.setItem(MONITOR_HIDDEN_KEY, v ? "0" : "1"); } catch {}
-}
-function restoreMonitorVisible() {
-  let hidden = false;
-  try { hidden = localStorage.getItem(MONITOR_HIDDEN_KEY) === "1"; } catch {}
-  if (!monitorIsNarrow()) setMonitorVisible(!hidden);
-  else $("membersToggleBtn").setAttribute("aria-expanded", "false");
-}
-$("membersToggleBtn").onclick = () => {
-  if (monitorIsNarrow()) {
-    document.querySelector(".layout")?.classList.remove("monitor-hidden");
-    const open = $("monitorPanel").classList.toggle("open");
-    $("membersToggleBtn").setAttribute("aria-expanded", String(open));
-    return;
-  }
-  const layout = document.querySelector(".layout");
-  setMonitorVisible(layout ? layout.classList.contains("monitor-hidden") : true);
-};
-$("monitorCloseBtn").onclick = () => {
-  if (monitorIsNarrow()) {
-    $("monitorPanel").classList.remove("open");
-    $("membersToggleBtn").setAttribute("aria-expanded", "false");
-    return;
-  }
-  setMonitorVisible(false);
-};
-restoreMonitorVisible();
-function closeMonitorPanel() {
-  if (!$("monitorPanel").classList.contains("open")) return;
-  $("monitorPanel").classList.remove("open");
-  $("membersToggleBtn").setAttribute("aria-expanded", "false");
-}
-document.addEventListener("pointerdown", (e) => {
-  if (!$("monitorPanel").classList.contains("open")) return;
-  if (e.target.closest("#monitorPanel, #membersToggleBtn")) return;
-  if (document.querySelector("dialog[open]")) return;
-  closeMonitorPanel();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !document.querySelector("dialog[open]"))
-    closeMonitorPanel();
-});
 
 // ---------------------------------------------------------------- manajemen
 // Edit/nonaktifkan/hapus agent + ganti nama ruang + foto agent.
@@ -2470,7 +2446,7 @@ function renderManageList() {
 
 async function refreshAfterManage() {
   if (PREVIEW) {
-    renderMembers(); renderTargets(); renderRoomMeta();
+    renderTargets(); renderRoomMeta();
     renderManageList(); renderTimeline();
   } else {
     await loadMembers();
@@ -2515,7 +2491,7 @@ async function kickMember(m, onMsg) {
   if (PREVIEW) {
     m.invite_status = "kicked";
     systemNotice(m.name + " dikeluarkan dari ruang ini.");
-    renderMembers(); renderTargets(); renderRoomMeta();
+    renderTargets(); renderRoomMeta();
     if ($("settingsDialog").open) renderManageList();
     return true;
   }
@@ -2562,7 +2538,6 @@ function openSettings() {
   $("settingsDialog").showModal();
 }
 $("roomSettingsBtn").onclick = openSettings;
-$("manageOpenBtn").onclick = openSettings;
 $("manageAddAgentBtn").onclick = () => {
   $("settingsDialog").close();
   $("addAgentOpenBtn").click();
@@ -5022,7 +4997,11 @@ if ($("templateBtn")) $("templateBtn").onclick = () => {
 // Tab Chat / Timeline / Artifact ruang Dev (§4, §8).
 if ($("devTabChat")) $("devTabChat").onclick = () => setDevTab("chat");
 if ($("devTabTimeline")) $("devTabTimeline").onclick = () => setDevTab("timeline");
-if ($("devTabArtifact")) $("devTabArtifact").onclick = () => setDevTab("artifact");
+// Tombol Artifact = toggle hide/show (Mr Wan 2026-12-18): klik saat
+// tab Artifact aktif → kembali ke Chat; klik lagi → artifact yang
+// sedang dibuka tampil lagi (state dipertahankan, bukan reset).
+if ($("devTabArtifact")) $("devTabArtifact").onclick = () =>
+  setDevTab(devTab === "artifact" ? "chat" : "artifact");
 // Composer ruang Dev (§4): placeholder + tombol Template.
 function applyDevComposer() {
   const input = $("composerInput");
@@ -5318,7 +5297,7 @@ function startPreview(mode) {
   $("connState").textContent = "realtime aktif · Ruang Agent";
   renderRoomList();
   $("roomTitle").textContent = room.name;
-  renderMembers(); renderTargets(); renderRoomMeta(); renderTimeline(true); renderTyping();
+  renderTargets(); renderRoomMeta(); renderTimeline(true); renderTyping();
   if (mode === "aiapi" || mode === "aiapiform" || mode === "aiapidropdown" || mode === "aiapimodel") {
     $("aiDialog").showModal(); renderAiList();
     if (mode === "aiapiform" || mode === "aiapidropdown"

@@ -35,6 +35,12 @@ Batas keamanan (mengikuti preseden WannaRunner, whitelist.py):
     list/get saja, Tester list/get saja, Developer penuh.
     Batas 100 KB per versi, summary maks 200 karakter; konflik
     'versi sudah berubah' -> baca ulang, tanpa kunci tulis.
+  - Live status Oasis: tool oasis_status (Developer saja) menyimpan
+    artifact oasis_live_status dari tools/oasis-status.json +
+    tools/oasis-status-template.html di root proyek. JSON-nya ditulis
+    tools/oasis-status.ps1 yang dijalankan WannaRunner kind "audit"
+    (baca-saja); tool ini TIDAK membaca proses sendiri — kalau JSON
+    belum ada, gagal dengan jujur, jangan mengarang status.
   - Batas praktis card 16 KB: diff besar jadi lampiran
     (bucket talk-attachments), output terminal dipotong.
 
@@ -174,7 +180,7 @@ def validate_command(argv) -> list:
 ROLE_TOOLS = {
     "developer": {"read_file", "write_file", "run_command", "list_dir",
                   "search_text", "artifact_save", "artifact_get",
-                  "artifact_list"},
+                  "artifact_list", "oasis_status"},
     "tester": {"read_file", "run_command", "list_dir", "search_text",
                "artifact_get", "artifact_list"},
     "reviewer": {"read_file", "list_dir", "search_text", "run_command",
@@ -486,6 +492,7 @@ TOOL_SPEC = (
     "  {\"tool\": \"artifact_list\", \"args\": {}}\n"
     "  {\"tool\": \"artifact_get\", \"args\": {\"artifact_id\": \"...\", \"version\": 3}}\n"
     "  {\"tool\": \"artifact_save\", \"args\": {\"artifact_id\": \"...\", \"base_version\": 2, \"content\": \"...\", \"summary\": \"tambah fungsi X\"}}\n"
+    "  {\"tool\": \"oasis_status\", \"args\": {\"artifact_id\": \"...\"}}\n"
     "  {\"done\": true, \"summary\": \"ringkasan singkat hasil kerja\"}\n"
     "  {\"ask\": \"pertanyaan kalau tugas tidak jelas / butuh keputusan\"}\n"
     "Aturan: path relatif terhadap root proyek, tanpa shell, tanpa "
@@ -493,7 +500,10 @@ TOOL_SPEC = (
     "lamanya. Artifact baru: artifact_id kosong + name + type "
     "(code/doc/html). Simpan artifact selalu dari versi yang terakhir "
     "dibaca (base_version); kalau ditolak 'versi sudah berubah', baca "
-    "ulang dulu (artifact_get) lalu gabung manual. Selesai kalau tugas beres atau jelas tidak bisa — "
+    "ulang dulu (artifact_get) lalu gabung manual. oasis_status hanya "
+    "Developer: baca tools/oasis-status.json + template dari proyek — "
+    "kalau JSON belum ada (belum di-refresh audit), laporkan, jangan "
+    "mengarang status. Selesai kalau tugas beres atau jelas tidak bisa — "
     "jangan mengulang tool yang sama lebih dari 2 kali."
 )
 
@@ -662,6 +672,8 @@ class DevSession:
                     raise DevError("path menunjuk root proyek, bukan file")
             if tool in ("artifact_list", "artifact_get", "artifact_save"):
                 return self._run_artifact_tool(tool, args)
+            if tool == "oasis_status":
+                return self._run_oasis_status_tool(args)
             if tool == "run_command":
                 validate_command(args.get("argv"))
             if tool == "write_file":
@@ -705,11 +717,15 @@ class DevSession:
         """Tool artifact (§8): RPC talk_artifact_* via Talk client.
 
         Peran sudah dicek _run_tool (ROLE_TOOLS); di sini dicek lagi
-        supaya pemanggilan langsung tetap aman. Save yang berhasil
-        langsung mem-posting pointer card.dev='artifact' ke room
-        (timeline + realtime), supaya panel pemilik ikut ter-update.
-        Konflik ('versi sudah berubah') dikembalikan sebagai error
-        biasa — model wajib baca ulang lalu gabung manual.
+        supaya pemanggilan langsung tetap aman. Ketiga RPC selalu
+        membawa p_room_id (room tugas ini) — jalur agent-token di
+        SQL mengabaikan p_room_id kalau tidak dikirim, jadi tanpa
+        ini list/get/save bisa jatuh ke room yang salah (patch
+        artifact room fix, 2026-12-18). Save yang berhasil langsung
+        mem-posting pointer card.dev='artifact' ke room (timeline +
+        realtime), supaya panel pemilik ikut ter-update. Konflik
+        ('versi sudah berubah') dikembalikan sebagai error biasa —
+        model wajib baca ulang lalu gabung manual.
         """
         try:
             check_role_tool(self.role, tool, args)
@@ -722,7 +738,8 @@ class DevSession:
         token = getattr(self.talk, "token", None)
         try:
             if tool == "artifact_list":
-                data = rpc("talk_artifact_list", {"p_token": token})
+                data = rpc("talk_artifact_list", {
+                    "p_token": token, "p_room_id": self.room_id})
                 if not isinstance(data, dict) or not data.get("ok"):
                     return {"ok": False, "error": "daftar artifact gagal"}
                 out = {"ok": True, "room_id": data.get("room_id"),
@@ -742,6 +759,7 @@ class DevSession:
                                 "error": "version harus angka"}
                 data = rpc("talk_artifact_get", {
                     "p_token": token, "p_artifact_id": artifact_id,
+                    "p_room_id": self.room_id,
                     "p_version": version})
                 if not isinstance(data, dict) or not data.get("ok"):
                     return {"ok": False, "error": "baca artifact gagal"}
@@ -770,6 +788,7 @@ class DevSession:
                 pass
             data = rpc("talk_artifact_save", {
                 "p_token": token, "p_artifact_id": artifact_id,
+                "p_room_id": self.room_id,
                 "p_base_version": base, "p_content": content,
                 "p_summary": summary,
                 "p_name": args.get("name"),
@@ -791,6 +810,90 @@ class DevSession:
             return {"ok": False, "error": str(e)}
         except Exception as e:  # noqa: BLE001 - RPC gagal -> error tool
             return {"ok": False, "error": str(e)[:300]}
+
+    def _run_oasis_status_tool(self, args: dict):
+        """Tool oasis_status: simpan artifact live-status Oasis.
+
+        Alur (lihat oasis-live-status.md di workspace):
+          1. WannaRunner kind "audit" sudah menjalankan
+             tools/oasis-status.ps1 di laptop -> tools/oasis-status.json
+             (JSON status) terbarui di root proyek.
+          2. Tool ini membaca JSON + template HTML dari root proyek
+             (executor read_file), me-render, lalu menyimpan artifact
+             oasis_live_status via _run_artifact_tool (pointer ikut
+             ter-posting; buat baru kalau artifact_id kosong, update
+             kalau ada — base_version dibaca dulu).
+        Hanya Developer (artifact_save). Tool ini TIDAK membaca proses
+        sendiri — kalau JSON belum ada, gagal dengan jujur, jangan
+        mengarang status.
+        """
+        try:
+            check_role_tool(self.role, "oasis_status", args)
+        except DevError as e:
+            return {"ok": False, "error": str(e)}
+        root = self.project.get("local_path", "")
+        json_path = args.get("json_path") or "tools/oasis-status.json"
+        template_path = (args.get("template_path")
+                         or "tools/oasis-status-template.html")
+        try:
+            validate_dev_path(root, json_path)
+            validate_dev_path(root, template_path)
+        except DevError as e:
+            return {"ok": False, "error": str(e)}
+        jres = self.executor.execute("read_file", {"path": json_path},
+                                     timeout_sec=60)
+        if not jres.get("ok"):
+            return {"ok": False,
+                    "error": "status Oasis belum dibaca — jalankan refresh "
+                             "(audit tools/oasis-status.ps1) dulu"}
+        try:
+            status = json.loads(jres.get("content") or "")
+        except (TypeError, ValueError):
+            return {"ok": False,
+                    "error": "tools/oasis-status.json rusak (bukan JSON)"}
+        tres = self.executor.execute("read_file", {"path": template_path},
+                                     timeout_sec=60)
+        if not tres.get("ok"):
+            return {"ok": False,
+                    "error": "template status belum ada di proyek "
+                             "(tools/oasis-status-template.html)"}
+        try:
+            from render_oasis_status import (  # noqa: E402 - impor malas
+                render_status_html, summary_for)
+        except ImportError as e:
+            return {"ok": False,
+                    "error": "modul render_oasis_status tidak tersedia: "
+                             + str(e)}
+        try:
+            content = render_status_html(tres.get("content") or "", status)
+            summary = str(args.get("summary") or summary_for(status))
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        artifact_id = args.get("artifact_id") or None
+        base = 0
+        if artifact_id:
+            got = self._run_artifact_tool(
+                "artifact_get", {"artifact_id": artifact_id})
+            if not got.get("ok"):
+                return {"ok": False,
+                        "error": "baca artifact gagal: "
+                                 + str(got.get("error") or "")}
+            try:
+                base = int(got.get("current_version") or 0)
+            except (TypeError, ValueError):
+                return {"ok": False,
+                        "error": "current_version artifact tidak terbaca"}
+        save = self._run_artifact_tool("artifact_save", {
+            "artifact_id": artifact_id, "base_version": base,
+            "content": content, "summary": summary,
+            "name": args.get("name") or "oasis_live_status",
+            "type": "html"})
+        if not save.get("ok"):
+            return save
+        return {"ok": True, "artifact_id": save.get("artifact_id"),
+                "version": save.get("version"),
+                "running": bool(status.get("running")),
+                "checked_at": status.get("checked_at")}
 
     def _read_old(self, path: str) -> str:
         try:

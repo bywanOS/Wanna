@@ -790,7 +790,7 @@ public class MainActivity extends Activity {
         null, // Ikuti sistem: gelap -> Hitam Merah, terang -> Putih
     };
     static final String UPDATE_MANIFEST = "https://raw.githubusercontent.com/bywanOS/Wanna/main/android/update.json";
-    static final String CURRENT_VERSION = "0.13.49";
+    static final String CURRENT_VERSION = "0.13.50";
     static final String UPDATE_AUTHORITY = "id.wannatalk.updateprovider";
     static final int FILE_CHOOSER = 41;
     static final int NOTIF_PERM = 42;

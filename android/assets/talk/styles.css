@@ -215,9 +215,7 @@ html[data-style="glass"] .composer{box-shadow:var(--shadow),inset 0 1px 0 rgba(2
 .connect-done small{display:block;color:var(--muted);word-break:break-all}
 
 /* layout ruang */
-.layout{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr) 288px;min-height:0}
-.layout.monitor-hidden{grid-template-columns:240px minmax(0,1fr)}
-.layout.monitor-hidden .monitor{display:none}
+.layout{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr);min-height:0}
 /* 1.0.51: fallback klik logo B di Talk mandiri — sembunyikan kolom
    ruang (shell Wanna mencegah ini lewat preventDefault dan
    membuka overlay-nya sendiri). */
@@ -396,10 +394,8 @@ img.room-avatar{object-fit:cover;display:block}
 .send-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:var(--icon-cap);stroke-linejoin:var(--icon-join)}
 .chat.dragging{outline:2px dashed var(--accent);outline-offset:-8px}
 
-/* monitor + thread */
-.monitor{border-left:1px solid var(--line);background:var(--panel-2);padding:16px 14px;overflow-y:auto}
+/* thread */
 .monitor-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:38px}
-.monitor-close{display:grid;width:36px;height:36px}
 .members{display:grid;gap:8px}
 .division-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;
   color:var(--muted);font-weight:800;margin:14px 2px 2px}
@@ -457,11 +453,6 @@ img.room-avatar{object-fit:cover;display:block}
 /* responsive: ukuran + gap sama di semua breakpoint */
 @media (max-width:1180px){
   .layout{grid-template-columns:224px minmax(0,1fr)}
-  .monitor{position:fixed;top:0;right:0;bottom:0;width:min(330px,88vw);z-index:40;
-    background:var(--panel);transform:translateX(105%);transition:transform .2s ease}
-  .monitor.open{transform:none}
-  .members-toggle{display:grid}
-  .monitor-close{display:grid}
 }
 @media (max-width:860px){
   .setup-shell{grid-template-columns:1fr;gap:24px}
@@ -653,10 +644,8 @@ label textarea{margin-top:6px;color:var(--text);font-weight:400;width:100%}
 .reply-bar{margin-top:6px}
 .card-panel{margin-top:8px}
 
-/* member monitor: baris kompak, peran maks 2 baris */
-.monitor{padding:12px 12px}
+/* member: baris kompak, peran maks 2 baris (Kontak + Kelola) */
 .monitor-head{min-height:36px;margin-bottom:4px}
-#manageOpenBtn{min-height:36px;padding:4px 12px;font-size:13px}
 .members{gap:8px}
 .division-label{font-size:11px;margin:10px 2px 0}
 .member{gap:8px;padding:12px}
@@ -1436,3 +1425,14 @@ label .dd{color:var(--text);font-weight:400}
 .dev-artifact-summary{padding:8px 10px;font-size:13px}
 .dev-artifact-open{display:block;width:100%;padding:8px 10px;background:none;border:none;border-top:1px solid var(--line);color:var(--text);text-align:center;font-size:13px;font-weight:700;cursor:pointer}
 .dev-artifact-open:hover{background:color-mix(in srgb,#ffffff 6%,transparent)}
+
+/* Artifact full view (Mr Wan 2026-12-18): tab Artifact = tampilan
+   khusus artifact ala Claude artifact / Space — chat (timeline +
+   composer) disembunyikan, artifact mengisi kolom. */
+.chat.artifact-full .composer{display:none}
+.chat.artifact-full #newMsgPill{display:none}
+.chat.artifact-full .dev-artifact-frame-wrap{flex:1;min-height:0;display:flex}
+.chat.artifact-full .dev-artifact-frame{flex:1;min-height:0}
+.chat.artifact-full .dev-artifact-content{max-height:none;flex:1;min-height:120px}
+/* roomMsg pindah ke luar .composer — tetap kelihatan di full view. */
+#chatView>.msg{margin:10px 20px 16px}

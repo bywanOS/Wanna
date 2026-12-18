@@ -109,7 +109,7 @@
 #include <shobjidl.h>
 #endif
 
-static const char *VERSION = "1.0.56";
+static const char *VERSION = "1.0.57";
 static const char *MANIFEST_URL = "https://raw.githubusercontent.com/bywanOS/Wanna/main/windows-qt/manifest/qt-update.json";
 static const char *DEFAULT_TALK_URL = "https://xxxx.supabase.co";
 

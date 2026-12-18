@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent
                        / "gemini-agent"))
 import dev_runner as dr
+import render_oasis_status as ros
 
 ROOT = r"E:\01. TITIPAN ALWAN\02. PROJECTS\Oasis"
 PROJECT = {"name": "Oasis", "repo_url": "https://github.com/bywanOS/Oasis",
@@ -461,6 +462,7 @@ class ArtifactToolsTest(unittest.TestCase):
         self.assertEqual(payload["p_base_version"], 2)
         self.assertEqual(payload["p_content"], "print(1)\n")
         self.assertEqual(payload["p_token"], "tok-uji")
+        self.assertEqual(payload["p_room_id"], "room-1")
         self.assertIn(("working", "sedang mengedit v3"),
                       self.talk.presence_calls)
         cards = [p["card"] for p in self.talk.posts if p["card"]]
@@ -519,6 +521,7 @@ class ArtifactToolsTest(unittest.TestCase):
         self.assertIsNone(payload["p_artifact_id"])
         self.assertEqual(payload["p_name"], "baru.py")
         self.assertEqual(payload["p_type"], "code")
+        self.assertEqual(payload["p_room_id"], "room-1")
 
     def test_get_dan_list(self):
         self.talk.rpc_responses["talk_artifact_list"] = {
@@ -538,6 +541,36 @@ class ArtifactToolsTest(unittest.TestCase):
         self.assertTrue(got["ok"])
         self.assertEqual(got["content"], "isi v2")
         self.assertEqual(got["version"], 2)
+        by_name = {c[0]: c[1] for c in self.talk.rpc_calls}
+        self.assertEqual(by_name["talk_artifact_list"]["p_room_id"],
+                         "room-1")
+        self.assertEqual(by_name["talk_artifact_get"]["p_room_id"],
+                         "room-1")
+
+    def test_ketiga_tool_kirim_p_room_id(self):
+        # Follow-up patch artifact room fix (2026-12-18): jalur
+        # agent-token mengabaikan p_room_id kalau tidak dikirim —
+        # ketiga RPC artifact harus selalu membawa room tugas ini.
+        self.talk.rpc_responses["talk_artifact_list"] = {
+            "ok": True, "room_id": "room-1", "artifacts": []}
+        self.talk.rpc_responses["talk_artifact_get"] = {
+            "ok": True, "artifact_id": "art-1", "version": 1,
+            "content": "x", "versions": []}
+        self.talk.rpc_responses["talk_artifact_save"] = {
+            "ok": True, "artifact_id": "art-1", "version": 2,
+            "name": "x.py"}
+        s = self._session("Developer")
+        self.assertTrue(s._run_tool("artifact_list", {})["ok"])
+        self.assertTrue(s._run_tool(
+            "artifact_get", {"artifact_id": "art-1"})["ok"])
+        self.assertTrue(s._run_tool(
+            "artifact_save",
+            {"artifact_id": "art-1", "base_version": 1,
+             "content": "x", "summary": "v2"})["ok"])
+        self.assertEqual(len(self.talk.rpc_calls), 3)
+        for name, payload in self.talk.rpc_calls:
+            self.assertEqual(payload["p_room_id"], "room-1",
+                             name + " tanpa p_room_id")
 
     def test_reviewer_tidak_bisa_save_lewat_sesi(self):
         s = self._session("Reviewer")
@@ -578,6 +611,230 @@ class TalkPostCardTest(unittest.TestCase):
         seen.clear()
         talk.post("biasa", room_id="r1")
         self.assertNotIn("p_card", seen)
+
+
+class OasisStatusToolTest(unittest.TestCase):
+    """Tool oasis_status (dev_runner.py) + render_oasis_status.py.
+
+    Data contoh: angka PID/RAM/versi dari pembacaan nyata Oasis
+    2026-12-18 02:03 WIB (PID 29256, WS 99 / Private 116,3 MB,
+    0.1.56); started_at/uptime di fixture ini ilustratif.
+    """
+    RUNNING = {
+        "running": True, "process_name": "Oasis", "process_count": 1,
+        "pid": 29256,
+        "exe_path": ("C:\\Users\\Pongo\\AppData\\Local\\Programs\\Oasis"
+                     "\\Oasis.exe"),
+        "version": "0.1.56", "working_set_mb": 99.0,
+        "private_mb": 116.3, "started_at": "2026-12-18T01:30:00+07:00",
+        "uptime_sec": 5400, "checked_at": "2026-12-18T02:03:00+07:00",
+        "installed_version": "0.1.56",
+        "installed_path": ("C:\\Users\\Pongo\\AppData\\Local\\Programs"
+                           "\\Oasis\\Oasis.exe"),
+    }
+    STOPPED = {
+        "running": False, "process_name": "Oasis", "process_count": 0,
+        "pid": None, "exe_path": None, "version": None,
+        "working_set_mb": None, "private_mb": None, "started_at": None,
+        "uptime_sec": None, "checked_at": "2026-12-18T16:30:00+07:00",
+        "installed_version": "0.1.56",
+        "installed_path": ("C:\\Users\\Pongo\\AppData\\Local\\Programs"
+                           "\\Oasis\\Oasis.exe"),
+    }
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.talk = FakeTalk()
+        tools = Path(self.tmp.name, "tools")
+        tools.mkdir()
+        (tools / "oasis-status.json").write_text(
+            json.dumps(self.RUNNING), encoding="utf-8")
+        template = Path(__file__).resolve().parent / "oasis_status_template.html"
+        (tools / "oasis-status-template.html").write_text(
+            template.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _session(self, role):
+        return dr.DevSession(
+            role=role, project={**PROJECT, "local_path": self.tmp.name},
+            executor=dr.LocalExecutor(self.tmp.name), text_fn=lambda p, h=None: "{}",
+            talk=self.talk, room_id="room-1",
+            task_msg={"id": 99, "body": "tugas", "kind": "human"},
+            max_steps=6, task_timeout=60)
+
+    def _save_payload(self):
+        return [c[1] for c in self.talk.rpc_calls
+                if c[0] == "talk_artifact_save"][0]
+
+    def test_create_baru(self):
+        self.talk.rpc_responses["talk_artifact_save"] = {
+            "ok": True, "artifact_id": "art-status", "version": 1,
+            "name": "oasis_live_status"}
+        s = self._session("Developer")
+        r = s._run_tool("oasis_status", {})
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["artifact_id"], "art-status")
+        self.assertEqual(r["version"], 1)
+        self.assertTrue(r["running"])
+        self.assertEqual(r["checked_at"], "2026-12-18T02:03:00+07:00")
+        payload = self._save_payload()
+        self.assertIsNone(payload["p_artifact_id"])
+        self.assertEqual(payload["p_name"], "oasis_live_status")
+        self.assertEqual(payload["p_type"], "html")
+        self.assertEqual(payload["p_room_id"], "room-1")
+        self.assertEqual(payload["p_base_version"], 0)
+        content = payload["p_content"]
+        self.assertIn("JALAN", content)
+        self.assertIn("29256", content)
+        self.assertIn("99,0 MB", content)
+        self.assertIn("116,3 MB", content)
+        self.assertIn("1j 30m", content)
+        self.assertNotIn("{{", content)
+        self.assertLess(len(content.encode("utf-8")), dr.ARTIFACT_MAX_BYTES)
+        cards = [p["card"] for p in self.talk.posts if p["card"]]
+        ptr = [c for c in cards if c["dev"] == "artifact"]
+        self.assertEqual(len(ptr), 1)
+        self.assertEqual(ptr[0]["artifact_id"], "art-status")
+
+    def test_update_pakai_base_version(self):
+        self.talk.rpc_responses["talk_artifact_get"] = {
+            "ok": True, "artifact_id": "art-status", "current_version": 2,
+            "version": 2, "name": "oasis_live_status", "type": "html",
+            "content": "lama"}
+        self.talk.rpc_responses["talk_artifact_save"] = {
+            "ok": True, "artifact_id": "art-status", "version": 3,
+            "name": "oasis_live_status"}
+        s = self._session("Developer")
+        r = s._run_tool("oasis_status", {"artifact_id": "art-status"})
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["version"], 3)
+        payload = self._save_payload()
+        self.assertEqual(payload["p_artifact_id"], "art-status")
+        self.assertEqual(payload["p_base_version"], 2)
+
+    def test_tester_ditolak(self):
+        s = self._session("Tester")
+        r = s._run_tool("oasis_status", {})
+        self.assertFalse(r["ok"])
+        self.assertEqual(self.talk.rpc_calls, [])
+
+    def test_json_tidak_ada(self):
+        Path(self.tmp.name, "tools", "oasis-status.json").unlink()
+        s = self._session("Developer")
+        r = s._run_tool("oasis_status", {})
+        self.assertFalse(r["ok"])
+        self.assertIn("refresh", r["error"])
+        self.assertEqual(self.talk.rpc_calls, [])
+
+    def test_status_mati_tidak_mengarang(self):
+        (Path(self.tmp.name, "tools", "oasis-status.json")
+         .write_text(json.dumps(self.STOPPED), encoding="utf-8"))
+        self.talk.rpc_responses["talk_artifact_save"] = {
+            "ok": True, "artifact_id": "art-status", "version": 1,
+            "name": "oasis_live_status"}
+        s = self._session("Developer")
+        r = s._run_tool("oasis_status", {})
+        self.assertTrue(r["ok"], r)
+        self.assertFalse(r["running"])
+        content = self._save_payload()["p_content"]
+        self.assertIn("TIDAK JALAN", content)
+        self.assertNotIn("29256", content)
+        self.assertNotIn("116,3 MB", content)
+
+    def test_template_tidak_ada(self):
+        Path(self.tmp.name, "tools", "oasis-status-template.html").unlink()
+        s = self._session("Developer")
+        r = s._run_tool("oasis_status", {})
+        self.assertFalse(r["ok"])
+        self.assertEqual(self.talk.rpc_calls, [])
+
+
+class RenderOasisStatusTest(unittest.TestCase):
+    def setUp(self):
+        template = Path(__file__).resolve().parent / "oasis_status_template.html"
+        self.template = template.read_text(encoding="utf-8")
+
+    def test_render_jalan(self):
+        out = ros.render_status_html(
+            self.template, OasisStatusToolTest.RUNNING)
+        self.assertIn("JALAN", out)
+        self.assertIn("29256", out)
+        self.assertIn("99,0 MB", out)
+        self.assertIn("116,3 MB", out)
+        self.assertIn("1j 30m", out)
+        self.assertIn("2026-12-18 02:03 WIB", out)
+        self.assertNotIn("{{", out)
+        self.assertLess(len(out.encode("utf-8")), 102400)
+        self.assertNotIn("http://", out)
+        self.assertNotIn("https://", out)
+        self.assertNotIn("<script", out.lower())
+
+    def test_render_mati(self):
+        out = ros.render_status_html(
+            self.template, OasisStatusToolTest.STOPPED)
+        self.assertIn("TIDAK JALAN", out)
+        self.assertNotIn("29256", out)
+        self.assertIn("tidak jalan di laptop", out)
+
+    def test_data_tidak_konsisten_ditolak(self):
+        bad = dict(OasisStatusToolTest.STOPPED, pid=123)
+        with self.assertRaises(ValueError):
+            ros.render_status_html(self.template, bad)
+        bad = dict(OasisStatusToolTest.RUNNING, pid=None)
+        with self.assertRaises(ValueError):
+            ros.render_status_html(self.template, bad)
+        bad = dict(OasisStatusToolTest.RUNNING)
+        del bad["checked_at"]
+        with self.assertRaises(ValueError):
+            ros.render_status_html(self.template, bad)
+
+    def test_escape(self):
+        data = dict(OasisStatusToolTest.RUNNING,
+                    exe_path='C:\\x\\<b>&"y.exe')
+        out = ros.render_status_html(self.template, data)
+        self.assertIn("&lt;b&gt;", out)
+        self.assertNotIn('<b>&"y.exe', out)
+
+    def test_format(self):
+        self.assertEqual(ros.format_uptime(5400), "1j 30m")
+        self.assertEqual(ros.format_uptime(45), "45d")
+        self.assertEqual(ros.format_uptime(90), "1m")
+        self.assertEqual(ros.format_uptime(None), "-")
+        self.assertEqual(ros.format_mb(116.3), "116,3 MB")
+        self.assertEqual(ros.format_mb(None), "-")
+        self.assertEqual(ros.format_wib("2026-12-18T16:35:00+07:00"),
+                         "2026-12-18 16:35 WIB")
+
+    def test_summary(self):
+        s = ros.summary_for(OasisStatusToolTest.RUNNING)
+        self.assertIn("jalan", s)
+        self.assertIn("116,3 MB", s)
+        self.assertLessEqual(len(s), 200)
+
+    def test_installed_ada_tanpa_info_versi(self):
+        # File exe ada tapi tanpa FileVersion -> jangan klaim hilang.
+        data = dict(OasisStatusToolTest.STOPPED,
+                    installed_version=None, installed_exists=True)
+        out = ros.render_status_html(self.template, data)
+        self.assertIn("ada (tanpa info versi)", out)
+        # File exe tetap tampil (jalur terinstal) walau tidak jalan.
+        self.assertIn("C:\\Users\\Pongo\\AppData\\Local\\Programs\\Oasis"
+                      "\\Oasis.exe", out)
+
+    def test_installed_tidak_ditemukan(self):
+        data = dict(OasisStatusToolTest.STOPPED,
+                    installed_version=None, installed_exists=False,
+                    installed_path=None)
+        out = ros.render_status_html(self.template, data)
+        self.assertIn("tidak ditemukan", out)
+
+    def test_installed_json_lama_tanpa_flag(self):
+        # JSON lama tanpa installed_exists -> "tidak tercatat".
+        data = dict(OasisStatusToolTest.STOPPED, installed_version=None)
+        out = ros.render_status_html(self.template, data)
+        self.assertIn("tidak tercatat", out)
 
 
 if __name__ == "__main__":
