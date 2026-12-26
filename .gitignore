@@ -1,0 +1,24 @@
+# Build Qt / CMake
+build/
+build-*/
+*.user
+*.pro.user
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+
+# Node (talk-web)
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
