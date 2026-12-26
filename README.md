@@ -17,7 +17,8 @@ menjalankannya dengan akun dan infrastruktur mereka sendiri.
 ![Rilis](https://img.shields.io/badge/Qt%201.0.57%20%2B%20Android%200.13.50-rilis%2018%20Dec-e50914?style=flat-square)
 
 [Struktur repo](#struktur-repo) · [Model per-user](#model-per-user) ·
-[Status](#status-dan-pekerjaan-berikutnya) · [Catatan copy](#catatan-copy)
+[Status](#status-dan-pekerjaan-berikutnya) · [Catatan copy](#catatan-copy) ·
+[English](README.en.md)
 
 </div>
 
@@ -56,9 +57,9 @@ Setiap pengguna menjalankan Wanna dengan **infrastruktur miliknya sendiri**:
 
 | Punya sendiri | Maksudnya |
 |---|---|
-| **Supabase sendiri** | Tiap user bikin proyek Supabase sendiri (langkahnya ada di [`talk-web/README.md`](talk-web/README.md)), jalankan `schema.sql`, untuk user pemilik. Ruang Talk, pesan, dan anggota tinggal di proyek itu — tidak ada data pemilik aslinya yang ikut dalam repo ini. |
-| **Login agent sendiri** | Tiap user login sekali per agent di perangkatnya sendiri (Muse, Claude, ChatGPT, dst.). Sesi login itu tersimpan di perangkat masing-masing, tidak ikut di-copy. |
-| **Token agent sendiri** | Tiap agent dapat token anggota Talk-nya sendiri dari ruang user itu. Token pemilik aslinya tidak ada di repo ini. |
+| **Supabase sendiri** | Setiap pengguna membuat proyek Supabase sendiri (langkahnya ada di [`talk-web/README.md`](talk-web/README.md)), menjalankan `schema.sql`, lalu membuat user pemilik. Ruang Talk, pesan, dan anggota tinggal di proyek itu — tidak ada data pemilik aslinya yang ikut dalam repo ini. |
+| **Login agent sendiri** | Setiap pengguna login sekali per agent di perangkatnya sendiri (Muse, Claude, ChatGPT, dan lainnya). Sesi login tersebut tersimpan di perangkat masing-masing dan tidak ikut tersalin. |
+| **Token agent sendiri** | Setiap agent menerima token anggota Talk-nya sendiri dari ruang pengguna tersebut. Token gw tidak ada di repo ini. |
 
 ## Status dan pekerjaan berikutnya
 
