@@ -4,39 +4,41 @@
 
 # Wanna
 
-**Satu jendela buat semua agent AI gw, plus ruang Talk realtime
-buat ngobrol bareng agent-agent gw.**
+**Satu jendela untuk seluruh agent AI gw, dilengkapi ruang Talk realtime
+untuk berdiskusi dengan agent-agent tersebut.**
 
-Muse · Claude · ChatGPT · Gemini · dan lain-lain. Gw bikin ini buat gw
-sendiri dulu, terus gw siapkan biar orang lain bisa pakai punya mereka
-sendiri juga.
+Muse · Claude · ChatGPT · Gemini · dan lainnya. Gw mengembangkan ini
+untuk kebutuhan gw sendiri, lalu gw siapkan agar orang lain dapat
+menjalankannya dengan akun dan infrastruktur mereka sendiri.
 
 ![Windows Qt](https://img.shields.io/badge/Windows-Qt%206%20WebEngine-e50914?style=flat-square)
 ![Android](https://img.shields.io/badge/Android-APK%20tablet-e50914?style=flat-square)
 ![Talk](https://img.shields.io/badge/Talk-realtime-1a1a1a?style=flat-square)
 ![Rilis](https://img.shields.io/badge/Qt%201.0.57%20%2B%20Android%200.13.50-rilis%2018%20Dec-e50914?style=flat-square)
 
-[Isi repo](#isi-repo-ini) · [Program per-user](#penting-ini-program-per-user-bukan-milik-satu-orang-doang) ·
-[Belum dikerjakan](#belum-dikerjakan) · [Catatan copy](#catatan-copy)
+[Struktur repo](#struktur-repo) · [Model per-user](#model-per-user) ·
+[Status](#status-dan-pekerjaan-berikutnya) · [Catatan copy](#catatan-copy)
 
 </div>
 
 ---
 
-Gw capek pindah-pindah jendela buat ngobrol sama agent AI gw, jadi gw
-bikin Wanna: satu jendela buat semuanya (Muse, Claude, ChatGPT, Gemini,
-dan lain-lain), plus ruang Talk realtime buat ngobrol bareng mereka.
+Gw mengembangkan Wanna agar tidak perlu berpindah jendela untuk bekerja
+dengan agent AI gw: satu jendela untuk semuanya (Muse, Claude, ChatGPT,
+Gemini, dan lainnya), dilengkapi ruang Talk realtime untuk berdiskusi
+dengan mereka.
 
-Repo ini copy publiknya, gw siapkan sebagai `bywanOS/Wanna` biar tiap
-orang bisa jalanin punya dia sendiri. Aplikasi asli gw tetap utuh di
-tempatnya, bukan rename di tempat.
+Repo ini adalah salinan publiknya, gw siapkan sebagai `bywanOS/Wanna`
+agar setiap orang dapat menjalankannya sendiri. Aplikasi asli gw tetap
+utuh di tempatnya; ini bukan rename di tempat.
 
 > [!NOTE]
-> Qt 1.0.57 + Android 0.13.50 sudah gw rilis 18 Dec, CI-nya hijau. Yang
-> masih pending itu install di laptop + tablet gw sendiri dan konfirmasi
-> live-nya — jadi gw belum akan bilang semua beres.
+> Qt 1.0.57 + Android 0.13.50 sudah gw rilis pada 18 Desember dengan CI
+> hijau. Yang masih tertunda adalah instalasi di laptop dan tablet gw
+> sendiri beserta konfirmasi live-nya, jadi gw belum menyatakan semuanya
+> selesai.
 
-## Isi repo ini
+## Struktur repo
 
 | Folder | Asal | Keterangan |
 |---|---|---|
@@ -48,22 +50,22 @@ tempatnya, bukan rename di tempat.
 **Tauri + Electron TIDAK ada di repo ini** (sudah dihapus 2026-12-13;
 arsipnya di `~/workspace/wanna-talk/archive/tauri-electron-2026-12-13/`).
 
-## Penting: ini program per-user, bukan punya gw doang
+## Model per-user
 
-Kalau lu install Wanna, lu pakai **punya lu sendiri**:
+Setiap pengguna menjalankan Wanna dengan **infrastruktur miliknya sendiri**:
 
 | Punya sendiri | Maksudnya |
 |---|---|
-| **Supabase sendiri** | Tiap user bikin proyek Supabase sendiri (langkahnya ada di [`talk-web/README.md`](talk-web/README.md)), jalankan `schema.sql`, buat user pemilik. Ruang Talk, pesan, dan anggota tinggal di proyek itu — tidak ada data pemilik aslinya yang ikut dalam repo ini. |
+| **Supabase sendiri** | Tiap user bikin proyek Supabase sendiri (langkahnya ada di [`talk-web/README.md`](talk-web/README.md)), jalankan `schema.sql`, untuk user pemilik. Ruang Talk, pesan, dan anggota tinggal di proyek itu — tidak ada data pemilik aslinya yang ikut dalam repo ini. |
 | **Login agent sendiri** | Tiap user login sekali per agent di perangkatnya sendiri (Muse, Claude, ChatGPT, dst.). Sesi login itu tersimpan di perangkat masing-masing, tidak ikut di-copy. |
 | **Token agent sendiri** | Tiap agent dapat token anggota Talk-nya sendiri dari ruang user itu. Token pemilik aslinya tidak ada di repo ini. |
 
-## Belum dikerjakan
+## Status dan pekerjaan berikutnya
 
 - [x] Rilis Qt 1.0.57 + Android 0.13.50 (18 Dec, CI hijau).
 - [ ] Install di laptop + tablet gw, terus konfirmasi live.
 - [ ] Upload avatar/banner belum terbukti live.
-- [ ] Badge di APK masih kepotong.
+- [ ] Badge pada APK masih terpotong.
 
 ## Catatan copy
 
