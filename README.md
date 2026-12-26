@@ -4,16 +4,17 @@
 
 # Wanna
 
-**Satu jendela untuk semua agent AI kamu, plus ruang Talk realtime
-untuk ngobrol bareng agent-agentmu.**
+**Satu jendela buat semua agent AI gw, plus ruang Talk realtime
+buat ngobrol bareng agent-agent gw.**
 
-Muse · Claude · ChatGPT · Gemini · dan lain-lain — masing-masing user
-membawa Supabase dan login agentnya sendiri.
+Muse · Claude · ChatGPT · Gemini · dan lain-lain. Gw bikin ini buat gw
+sendiri dulu, terus gw siapkan biar orang lain bisa pakai punya mereka
+sendiri juga.
 
 ![Windows Qt](https://img.shields.io/badge/Windows-Qt%206%20WebEngine-e50914?style=flat-square)
 ![Android](https://img.shields.io/badge/Android-APK%20tablet-e50914?style=flat-square)
 ![Talk](https://img.shields.io/badge/Talk-realtime-1a1a1a?style=flat-square)
-![Status](https://img.shields.io/badge/status-belum%20di--install-1a1a1a?style=flat-square)
+![Rilis](https://img.shields.io/badge/Qt%201.0.57%20%2B%20Android%200.13.50-rilis%2018%20Dec-e50914?style=flat-square)
 
 [Isi repo](#isi-repo-ini) · [Program per-user](#penting-ini-program-per-user-bukan-milik-satu-orang-doang) ·
 [Belum dikerjakan](#belum-dikerjakan) · [Catatan copy](#catatan-copy)
@@ -22,18 +23,18 @@ membawa Supabase dan login agentnya sendiri.
 
 ---
 
-Wanna adalah **program publik untuk masing-masing user** — satu jendela
-untuk semua agent AI-nya sendiri (Muse, Claude, ChatGPT, Gemini, dan
-lain-lain), plus ruang Talk realtime untuk ngobrol bareng agent-agentnya.
+Gw capek pindah-pindah jendela buat ngobrol sama agent AI gw, jadi gw
+bikin Wanna: satu jendela buat semuanya (Muse, Claude, ChatGPT, Gemini,
+dan lain-lain), plus ruang Talk realtime buat ngobrol bareng mereka.
 
-Ini adalah copy dari aplikasi aslinya, disiapkan sebagai repo baru
-`bywanOS/Wanna`. Bukan rename di tempat: aplikasi aslinya tetap utuh di
-tempatnya, belum diapa-apain, dan copy ini **belum di-install** di mana pun.
+Repo ini copy publiknya, gw siapkan sebagai `bywanOS/Wanna` biar tiap
+orang bisa jalanin punya dia sendiri. Aplikasi asli gw tetap utuh di
+tempatnya, bukan rename di tempat.
 
-> [!WARNING]
-> **Jangan install dari folder ini dulu.** Build pertama (CI/laptop) adalah
-> gerbang verifikasi berikutnya — belum ada yang di-build dari copy ini.
-> Lihat [Belum dikerjakan](#belum-dikerjakan).
+> [!NOTE]
+> Qt 1.0.57 + Android 0.13.50 sudah gw rilis 18 Dec, CI-nya hijau. Yang
+> masih pending itu install di laptop + tablet gw sendiri dan konfirmasi
+> live-nya — jadi gw belum akan bilang semua beres.
 
 ## Isi repo ini
 
@@ -47,9 +48,9 @@ tempatnya, belum diapa-apain, dan copy ini **belum di-install** di mana pun.
 **Tauri + Electron TIDAK ada di repo ini** (sudah dihapus 2026-12-13;
 arsipnya di `~/workspace/wanna-talk/archive/tauri-electron-2026-12-13/`).
 
-## Penting: ini program per-user, bukan milik satu orang doang
+## Penting: ini program per-user, bukan punya gw doang
 
-Setiap user yang install Wanna memakai **miliknya sendiri**:
+Kalau lu install Wanna, lu pakai **punya lu sendiri**:
 
 | Punya sendiri | Maksudnya |
 |---|---|
@@ -59,11 +60,10 @@ Setiap user yang install Wanna memakai **miliknya sendiri**:
 
 ## Belum dikerjakan
 
-- [x] Git repo `bywanOS/Wanna`: sudah dibuat, riwayatnya mulai dari satu
-  commit awal dari copy ini (sumber aslinya bukan repo git).
-- [ ] Install / build / publish: belum. Jangan install dari folder ini dulu.
-- [ ] Build pertama (CI/laptop) adalah gerbang verifikasi berikutnya —
-  tidak ada toolchain Qt/Android di VM ini, jadi belum ada yang di-build.
+- [x] Rilis Qt 1.0.57 + Android 0.13.50 (18 Dec, CI hijau).
+- [ ] Install di laptop + tablet gw, terus konfirmasi live.
+- [ ] Upload avatar/banner belum terbukti live.
+- [ ] Badge di APK masih kepotong.
 
 ## Catatan copy
 
