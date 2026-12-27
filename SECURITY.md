@@ -4,14 +4,14 @@
 
 ## Bahasa Indonesia
 
-Kalau lu menemukan celah keamanan di Wanna, **jangan buka issue publik**.
-Laporkan secara privat lewat fitur
+Apabila Anda menemukan celah keamanan di Wanna, **jangan membuka issue
+publik**. Laporkan secara privat melalui fitur
 [GitHub Security Advisories](https://github.com/bywanOS/Wanna/security/advisories/new)
-di repo ini, lengkap dengan langkah reproduksi dan dampaknya.
+di repositori ini, lengkap dengan langkah reproduksi dan dampaknya.
 
-Gw akan membaca laporan yang masuk dan membalas secepat yang gw bisa.
-Gw tidak menjanjikan tenggat perbaikan tertentu, dan gw tidak akan
-mengumumkan detail celah sebelum perbaikannya tersedia.
+Setiap laporan yang masuk akan dibaca dan dibalas sesegera mungkin.
+Tidak ada tenggat perbaikan tertentu yang dijanjikan, dan detail celah
+tidak akan diumumkan sebelum perbaikannya tersedia.
 
 Jangan pernah menyertakan kredensial, token, atau data pribadi orang
 lain di laporan.
@@ -25,8 +25,8 @@ issue**. Report it privately through
 [GitHub Security Advisories](https://github.com/bywanOS/Wanna/security/advisories/new)
 in this repository, with reproduction steps and impact.
 
-I read incoming reports and reply as soon as I can. I do not promise a
-specific fix timeline, and I will not publish vulnerability details
+Incoming reports are read and answered as soon as possible. No specific
+fix timeline is promised, and vulnerability details are not published
 before a fix is available.
 
 Never include credentials, tokens, or other people's personal data in a

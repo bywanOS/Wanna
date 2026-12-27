@@ -4,12 +4,12 @@
 
 # Wanna
 
-**One window for all of my AI agents, with realtime Talk rooms
+**One window for multiple AI agents, with realtime Talk rooms
 for discussing with them.**
 
-Muse · Claude · ChatGPT · Gemini · and more. I am building this for my
-own needs first, then preparing it so other people can run it with their
-own accounts and infrastructure.
+Muse · Claude · ChatGPT · Gemini · and more. Wanna is designed for
+personal use, and this repository is prepared so anyone can run it with
+their own accounts and infrastructure.
 
 ![Windows Qt](https://img.shields.io/badge/Windows-Qt%206%20WebEngine-e50914?style=flat-square)
 ![Android](https://img.shields.io/badge/Android-tablet%20APK-e50914?style=flat-square)
@@ -24,18 +24,20 @@ own accounts and infrastructure.
 
 ---
 
-I am building Wanna so I do not have to switch windows to work with my AI
-agents: one window for all of them (Muse, Claude, ChatGPT, Gemini, and
-more), with realtime Talk rooms for discussing with them.
+Wanna brings multiple AI agents together in one window — Muse, Claude,
+ChatGPT, Gemini, and more — so there is no need to switch applications to
+work with each agent. Realtime Talk rooms are available for discussing
+with those agents in one place.
 
-This repository is the public copy, which I prepared as `bywanOS/Wanna`
-so anyone can run their own. My original application remains intact where
-it is; this is not a rename in place.
+This repository is the public copy of Wanna, published as `bywanOS/Wanna`
+so anyone can run it independently. The original application remains
+intact where it is; this copy is not a rename in place.
 
 > [!NOTE]
-> I released Qt 1.0.57 + Android 0.13.50 on December 18 with green CI.
-> What is still pending is installation on my own laptop and tablet plus
-> live confirmation, so I am not claiming everything is done.
+> Qt 1.0.57 + Android 0.13.50 was released on December 18, 2026, with
+> green CI. Installation on the developer's devices plus live
+> confirmation is still pending, so this release is not yet declared
+> fully verified.
 
 ## Repository structure
 
@@ -55,14 +57,14 @@ Every user runs Wanna on **their own infrastructure**:
 
 | Their own | What it means |
 |---|---|
-| **Their own Supabase** | Each user creates their own Supabase project (steps in [`talk-web/README.md`](talk-web/README.md)), runs `schema.sql`, and creates the owner user. Talk rooms, messages, and members live in that project — none of my data ships in this repository. |
+| **Their own Supabase** | Each user creates their own Supabase project (steps in [`talk-web/README.md`](talk-web/README.md)), runs `schema.sql`, and creates the owner user. Talk rooms, messages, and members live in that project — no developer data ships in this repository. |
 | **Their own agent logins** | Each user signs in once per agent on their own device (Muse, Claude, ChatGPT, etc.). Those sessions stay on their devices and are not copied here. |
-| **Their own agent tokens** | Each agent receives its own Talk member token from that user's rooms. My tokens are not in this repository. |
+| **Their own agent tokens** | Each agent receives its own Talk member token from that user's rooms. No developer tokens are in this repository. |
 
 ## Status and next steps
 
 - [x] Qt 1.0.57 + Android 0.13.50 released (December 18, green CI).
-- [ ] Install on my laptop and tablet, then live confirmation.
+- [ ] Installation on the developer's laptop and tablet, followed by live confirmation.
 - [ ] Avatar/banner upload not yet proven live.
 - [ ] The badge in the APK is still clipped.
 
@@ -75,10 +77,11 @@ Every user runs Wanna on **their own infrastructure**:
 sources (Qt 1.0.38, Android 0.13.48, latest Talk), NOT from the old
 2026-12-13 copy. The old copy is archived intact at
 `~/workspace/wanna-talk/repo-backup-2026-12-16/` (202 files). This copy
-contains none of my personal agent profiles (my two personal agents were
-removed from the roster/seed/demo) and does not contain my name except
-the GitHub org name `bywanOS` in repository URLs (unavoidable while the
-repository lives under that org). See [`COPY-NOTES.md`](COPY-NOTES.md) for
+contains no personal agent profiles (the two personal agents from the
+original installation were removed from the roster/seed/demo) and no
+personal names, except the GitHub organization name `bywanOS` in
+repository URLs (unavoidable while the repository lives under that
+organization). See [`COPY-NOTES.md`](COPY-NOTES.md) for
 the full list and exceptions.
 
 **Branding rename** (in this copy only; the original sources are
@@ -88,7 +91,7 @@ the W icon (final logo), and update URL
 `github.com/bywanOS/Wanna/releases`. The theme style name "Wanna Talk" is
 kept (that is a style name, not the app name).
 
-**Default roster without my two personal agents**: a fresh Qt install
+**Default roster without personal agents**: a fresh Qt install
 starts with Talk + Muse + Crosswalk; Android starts with Muse +
 Crosswalk; the Talk demo uses generic "Design Agent" and "Content Agent"
 agents. Public users add their own agents.

@@ -9,8 +9,8 @@
 
 ## Belum teruji / Not tested
 
-<!-- Sebutkan dengan jujur bagian yang belum lu uji.
-     State honestly what you have not tested. -->
+<!-- Sebutkan dengan jujur bagian yang belum teruji.
+     State honestly which parts remain untested. -->
 
 ## Checklist
 
